@@ -201,6 +201,24 @@ for section in re.split(r"\n## R\d+ ", scenarios)[1:]:
 print("规则接入资源结构：通过；行为结果须另查执行记录")
 PY
 
+# 仅检查设计入口与回归场景结构；实际决策按 L14–L19 隔离重放。
+uv run --no-project python - "$skill_dir" "$test_dir/scenarios-lightweight-v0.3.md" <<'PY'
+import pathlib
+import sys
+
+root, scenario_path = map(pathlib.Path, sys.argv[1:])
+assert "references/orchestration.md#前端设计编排" in (root / "SKILL.md").read_text()
+assert "\n## 前端设计编排\n" in (root / "references/orchestration.md").read_text()
+scenarios = scenario_path.read_text()
+for number in range(14, 20):
+    marker = f"\n## L{number} "
+    assert scenarios.count(marker) == 1, f"场景 L{number} 缺失或重复"
+    section = scenarios.split(marker, 1)[1].split("\n## L", 1)[0]
+    for heading in ("### Participant Prompt", "### Evaluator Oracle"):
+        assert section.count(heading) == 1 and section.split(heading, 1)[1].strip()
+print("前端设计入口与场景结构：通过；行为结果须另查执行记录")
+PY
+
 if command -v skills-ref >/dev/null 2>&1; then
   skills-ref validate "$skill_dir"
 else

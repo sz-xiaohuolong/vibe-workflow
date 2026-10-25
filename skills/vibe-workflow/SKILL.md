@@ -29,6 +29,8 @@ description: Use when 软件项目任务跨越多个步骤、会话或 Release�
 
 Tiny 使用用户精确请求作为 **task-local frozen intent**，不要求 Release ID、整套 PRD/PLAN、正式阶段迁移或 `.evidence/` 目录。默认不启用 grilling、brainstorming、autoplan、子代理、worktree、全量 Review/QA、retro；实际风险或用户显式要求才扩展。文档、文案、静态配置和无行为变化的小修改不机械补 TDD 测试。实现后报告恰好验证了什么，不把局部通过升级为 Release VERIFIED。
 
+所有执行路径中，需要视觉判断的 UI 新建、重设计或调整，在首次 UI 编辑前执行[前端设计编排](references/orchestration.md#前端设计编排)，Tiny 也适用；默认由实际注册的 `impeccable` 承担设计，复用项目依据，参考按需。纯文案、无视觉影响的逻辑、后端及普通 Git 操作跳过。
+
 仅多会话或多个文件不自动升级为 Architectural。详细阈值、文档预算与风险覆盖见 [routing.md](references/routing.md)。
 
 ## 启动或恢复
