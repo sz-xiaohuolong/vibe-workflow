@@ -58,7 +58,7 @@ Release 是对外有意义的范围/验收/发布边界；Slice 是同一 Releas
 
 新产品或未决需求进入澄清。自动优先 Matt `grilling`，`grill-me` 仅供用户显式调用，缺失时内置结构化提问；先查可得事实，只询问影响范围和验收的未决决定。首轮需求澄清不创建规则文件、工程文档、脚手架或业务代码。精确已批准的任务不重走访谈。
 
-产品减法确有必要时可选 office-hours；原型需求可按 Discovery Spike 协议限时隔离。出口为范围与可测验收获得确认，无阻塞产品问题；未决时 WAITING_HUMAN。正式 Release 才建立对应基线与 ID。
+产品减法确有必要时可选 office-hours；原型需求可按 Discovery Spike 协议限时隔离。出口为范围与可测验收获得确认，无阻塞产品问题；未决时 WAITING_HUMAN。后续动作按[本次交付边界](../SKILL.md#本次交付边界)决定。正式 Release 才建立对应基线与 ID。
 
 ### 阶段 2：Planning
 
