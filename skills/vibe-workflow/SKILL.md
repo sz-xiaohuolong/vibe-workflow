@@ -15,7 +15,7 @@ description: Use when 软件项目任务跨越多个步骤、会话或 Release�
 4. 只有对应当前被测输入与环境的有效证据才能支持完成声明；不得把授权、POC、已写代码或他人摘要当成验证。
 5. 发布授权与验证状态独立；已发布历史封存，当前事实只更新适用文档。
 6. 每个任务只有一个执行编排 owner；专业技能不能自行扩大范围、生成第二套权威文档或接管下一阶段。
-7. 代码、依赖、运行时配置、测试或构建入口实现前，先依据项目事实建立或核对技术栈规则，写入真实 `AGENT.md`/`AGENTS.md`，通过技术基线 Gate 后再进入 Building。
+7. 代码、依赖、运行时配置、测试或构建入口实现前，先依据项目事实建立或核对 Stack Profile，通过技术基线 Gate 后再进入 Building。只有 init、新项目接入或用户同意时才写入真实 `AGENT.md`/`AGENTS.md`，见[写入时机](references/stack-rules.md#写入时机)。
 
 ## 本次交付边界
 
@@ -34,7 +34,7 @@ description: Use when 软件项目任务跨越多个步骤、会话或 Release�
 
 Tiny 使用用户精确请求作为 **task-local frozen intent**，不要求 Release ID、整套 PRD/PLAN、正式阶段迁移或 `.evidence/` 目录。默认不启用 grilling、brainstorming、autoplan、子代理、worktree、全量 Review/QA、retro；实际风险或用户显式要求才扩展。文档、文案、静态配置和无行为变化的小修改不机械补 TDD 测试。实现后报告恰好验证了什么，不把局部通过升级为 Release VERIFIED。
 
-代码实现型 Tiny 若缺少适用技术栈规则，先建立当前任务所需的最小 Stack Profile，但不因此创建完整 Release 文档套件。
+代码实现型 Tiny/Bounded 若缺少适用技术栈规则，只在任务上下文中建立当前所需的最小 Stack Profile，不新建或修改规则文件，也不创建 Release 文档套件；需要沉淀时在报告中给出建议。
 
 所有执行路径中，需要视觉判断的 UI 新建、重设计或调整，在首次 UI 编辑前执行[前端设计编排](references/orchestration.md#前端设计编排)，Tiny 也适用；默认由实际注册的 `impeccable` 承担设计，复用项目依据，参考按需。纯文案、无视觉影响的逻辑、后端及普通 Git 操作跳过。
 
@@ -73,7 +73,7 @@ Tiny 与普通 Git 只读取适用规则、相关文件和必要的现有状态�
 
 `superpowers:brainstorming` 不作为 Planning 固定前置：新版负责产品意图探索，不能在需求已冻结后重新访谈或抢先转入 writing-plans。用户显式请求时按当前任务边界使用；未决产品问题回到 Thinking。
 
-实现前必须完成[技术栈基线 Gate](references/stack-rules.md#实现前技术基线-gate)：规则入口已定位，Stack Profile 已由项目事实和一手文档核验，适用的语言/框架/命令/目录边界已写入真实 `AGENT.md` 或 `AGENTS.md`，并已传入 Task Context Pack。规则状态为 `UNKNOWN` 或存在影响当前实现的未核验项时，停在调查或对应 Human/Risk Gate；技术栈规则沉淀不替代产品、架构、Schema、权限、安全、付费服务或发布 Gate。
+实现前必须完成[技术栈基线 Gate](references/stack-rules.md#实现前技术基线-gate)：规则入口已定位（可以不存在），Stack Profile 已由项目事实和一手文档核验，适用的语言/框架/命令/目录边界已传入 Task Context Pack；满足[写入时机](references/stack-rules.md#写入时机)时才同时写入真实 `AGENT.md` 或 `AGENTS.md`。规则状态为 `UNKNOWN` 或存在影响当前实现的未核验项时，停在调查或对应 Human/Risk Gate；技术栈规则沉淀不替代产品、架构、Schema、权限、安全、付费服务或发布 Gate。
 
 ## 技能编排契约
 

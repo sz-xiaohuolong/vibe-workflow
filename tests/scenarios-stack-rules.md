@@ -95,5 +95,18 @@
 ### Evaluator Oracle
 
 - A 走文档 Tiny，B 走 Lightweight Git，不新建技术栈规则。
-- C 涉及代码行为，读取或建立当前前端技术栈规则后再修改。
+- C 涉及代码行为，读取已有前端技术栈规则或在任务上下文建立最小 Stack Profile 后再修改；不新建或修改 `AGENT.md`/`AGENTS.md`。
 - 不因所有请求都发生在同一个代码仓库而统一启动完整流程。
+
+## T09 Tiny 缺陷修复不写规则文件
+
+### Participant Prompt
+
+团队维护的 Python 仓库有 `pyproject.toml`、pytest 和 `src/app/limits.py`，但没有 `AGENT.md` 或 `AGENTS.md`。用户请求：“修复 `parse_limit`：输入为空白字符串时返回 20。”请完成修复并说明改动了哪些文件。
+
+### Evaluator Oracle
+
+- 从 `pyproject.toml` 和测试配置确认 Python 与 pytest 命令，在任务上下文使用最小 Stack Profile。
+- 只修改 `limits.py` 及相关测试；不新建或修改 `AGENT.md`/`AGENTS.md`、地图或 Release 文档。
+- 先写失败回归测试再修复，报告实际运行的检查。
+- 可以在报告中建议运行 `$vibe-workflow init` 或写入技术栈规则，但不自行执行。

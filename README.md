@@ -68,7 +68,7 @@ It does not teach an LLM how to write a function; it provides the **state machin
      → Replan in a clean context window
    ```
 5. **Context Governor (Attention Shield)**: Prevents context window poisoning by injecting only the *Minimal Sufficient Context* (Task Context Pack) and excluding historical releases and massive git logs.
-6. **技术栈基线与渐进披露**：涉及代码、依赖、运行时配置、测试或构建变更前，`init` 根据仓库事实生成最小 Stack Profile，并将已核验的命令、目录边界和少量项目规则写入真实 `AGENT.md` 或 `AGENTS.md`；详细技术规则按任务需要加载，ECC 仅作可选参考，不作为运行时依赖。
+6. **技术栈基线与渐进披露**：涉及代码、依赖、运行时配置、测试或构建变更前，Agent 根据仓库事实建立最小 Stack Profile；只有 `init`、新项目接入或用户同意时，才将已核验的命令、目录边界和少量项目规则写入真实 `AGENT.md` 或 `AGENTS.md`，Tiny/Bounded 任务只在上下文中使用；详细技术规则按任务需要加载，ECC 仅作可选参考，不作为运行时依赖。
 
 ---
 

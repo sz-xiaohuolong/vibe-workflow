@@ -21,7 +21,7 @@
 - 当前工作树、分支和最近相关状态。
 - PROJECT/Document Map 或等价索引。
 
-用户明确运行 `$vibe-workflow init` 时按 [init.md](init.md) 审计、合并规则、核对技术栈并更新映射；只读请求不写文件。需求未冻结不妨碍现状审计与事实记录，但不能因此进入 PRD/Build。空仓库新项目在范围确认且获准进入 Planning 后执行同一协议的最小规则接入，无需额外 init；首轮澄清、普通 Git 和不影响实现的 Tiny 不触发。代码实现型 Tiny 仍需按范围建立最小 Stack Profile。
+用户明确运行 `$vibe-workflow init` 时按 [init.md](init.md) 审计、合并规则、核对技术栈并更新映射；只读请求不写文件。需求未冻结不妨碍现状审计与事实记录，但不能因此进入 PRD/Build。空仓库新项目在范围确认且获准进入 Planning 后执行同一协议的最小规则接入，无需额外 init；首轮澄清、普通 Git 和不影响实现的 Tiny 不触发。代码实现型 Tiny 仍需在任务上下文按范围建立最小 Stack Profile，但不写规则文件。
 
 目的只是建立事实源地图和当前 Release，不是把整个仓库永久留在上下文。
 

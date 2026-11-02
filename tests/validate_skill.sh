@@ -239,8 +239,10 @@ stack = (root / "references/stack-rules.md").read_text()
 assert "Stack Profile" in stack
 assert "AGENT.md" in stack and "AGENTS.md" in stack
 assert "ECC" in stack
+assert "\n## 写入时机\n" in stack
+assert "stack-rules.md#写入时机" in (root / "SKILL.md").read_text()
 scenarios = scenario_path.read_text()
-for number in range(1, 9):
+for number in range(1, 10):
     marker = f"\n## T{number:02d} "
     assert scenarios.count(marker) == 1, f"场景 T{number:02d} 缺失或重复"
     section = scenarios.split(marker, 1)[1].split("\n## T", 1)[0]
