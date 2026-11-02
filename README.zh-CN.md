@@ -69,6 +69,8 @@
    ```
 5. **上下文节流器 (Context Governor)**：按需注入*最小充分上下文* (Task Context Pack)，默认彻底排除历史全量 Release 文档和冗长 Git Log，防止上下文污染与 Token 浪费。
 
+6. **技术栈基线与渐进披露**：`init` 根据项目清单、锁文件、配置、源码和测试识别 Java/Spring、Python/FastAPI/Django/Flask、TypeScript/React/Vue 等技术族群，将验证命令、目录边界和少量黄金规则沉淀到真实 `AGENT.md`/`AGENTS.md`；详细规则按任务读取，不把完整外部规则库常驻到上下文。
+
 ---
 
 ## 🔄 七阶段敏捷开发模型 (Standard 7-Stage Agile Lifecycle)
@@ -151,6 +153,8 @@ $vibe-workflow init 审计当前仓库，沿用已有文档和构建入口，建
 重复执行 `init` 会复核地图的真实路径和证据，只更新变化项。仓库已有 `PROJECT.md` 地图时继续沿用；缺少地图时才创建 `DOCUMENT_MAP.md`。需求尚未冻结时也可审计现状，但进入 PRD、设计或开发仍需通过工程入口 Gate。
 
 正常 init 还会自动合并[通用 Agent 工作约定](skills/vibe-workflow/assets/templates/AGENT_RULES.md)：沿用项目已采用的 `AGENT.md` 或 `AGENTS.md`，无入口时按用户指定名称或默认 `AGENTS.md` 建立。只补语义缺口，保留人工内容与冲突规则，重复执行不制造 diff；明确只读时只报告建议。文件名兼容不保证宿主自动加载，恢复时按真实入口读取。详见[使用教程](docs/USER_GUIDE.zh-CN.md#32-接管已有仓库)。
+
+正常 `init` 或代码实现、运行时配置任务会从项目事实生成最小 Stack Profile 和 5～8 条项目黄金规则；若有可访问的 ECC 规则，只读取已识别技术族群的相关内容作为可选参考。技术栈未知且影响当前实现时先停在技术基线 Gate。纯文档、普通 Git 和不影响运行时的 Tiny 编辑不触发规则生成。
 
 v0.2 还明确六类跨模块触发条件，并在进度中区分 `IMPLEMENTED_UNVERIFIED`（已实现待验证）、`POC_VALIDATED`（已通过 POC）和 `VERIFIED`（已验证）；前两者不能作为正式功能完成证据。
 

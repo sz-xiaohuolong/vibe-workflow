@@ -16,11 +16,12 @@
 
 - 按宿主实际机制适用的上级与范围内规则，以及按 [规则入口定位](init.md#规则入口定位) 找到的 `AGENT.md` 或 `AGENTS.md`；不把文件名兼容当作宿主自动加载保证。
 - README、依赖和构建/测试入口。
+- 涉及实现时，按[技术栈规则沉淀](stack-rules.md)读取清单/锁文件、运行时版本、构建/测试配置、受影响源码与一手文档，建立当前 Task 所需的最小 Stack Profile。
 - 现有需求、设计、进度、决策、Bug、迁移与发布目录的职责。
 - 当前工作树、分支和最近相关状态。
 - PROJECT/Document Map 或等价索引。
 
-用户明确运行 `$vibe-workflow init` 时按 [init.md](init.md) 审计、合并规则和更新映射；只读请求不写文件。需求未冻结不妨碍现状审计与事实记录，但不能因此进入 PRD/Build。空仓库新项目在范围确认且获准进入 Planning 后执行同一协议的最小规则接入，无需额外 init；首轮澄清、Tiny 与普通 Git 不触发。
+用户明确运行 `$vibe-workflow init` 时按 [init.md](init.md) 审计、合并规则、核对技术栈并更新映射；只读请求不写文件。需求未冻结不妨碍现状审计与事实记录，但不能因此进入 PRD/Build。空仓库新项目在范围确认且获准进入 Planning 后执行同一协议的最小规则接入，无需额外 init；首轮澄清、普通 Git 和不影响实现的 Tiny 不触发。代码实现型 Tiny 仍需按范围建立最小 Stack Profile。
 
 目的只是建立事实源地图和当前 Release，不是把整个仓库永久留在上下文。
 
@@ -41,6 +42,7 @@
 - Current Task 是否有未完成 Gate。
 - Last Stable Commit 是否可定位；没有 Git 时使用明确的 stable artifact/state。
 - 上次 evidence 是否仍适用于当前代码。
+- 当前 Task 所需的 Stack Profile 是否为 `ESTABLISHED`，或为 `PARTIAL` 且未核验内容不影响实现；否则先回到技术基线 Gate。
 
 聊天内容可以提供线索，不能覆盖仓库证据。发现冲突时报告并修正错误事实源。
 
@@ -52,6 +54,7 @@
 - 范围：关联哪些 REQ/AC，明确不做什么？
 - 设计：相关模块、接口、数据和批准 Decision 是什么？
 - 现状：相关代码/测试目前如何工作？
+- 技术栈：本 Task 遵循哪个规则入口、语言/框架/命令和目录边界？哪些事实仍待核验？
 - 验证：什么命令或用户路径证明完成？
 - 状态：上一个稳定点、已知 Bug、阻塞和 Next Task 是什么？
 
@@ -59,6 +62,7 @@
 
 ```text
 实际规则入口中的相关约束
+技术栈规则入口中的 Stack Profile 与事实依据
 PROJECT path map
 PROGRESS current task block
 PRD relevant REQ/AC and Test Seams
@@ -76,8 +80,8 @@ relevant DEC/BUG only
 | 阶段 | 允许加载的核心上下文 | 严禁加载的冗余内容 |
 |---|---|---|
 | **1. Thinking** | 用户原始输入、实际项目规则、既有项目事实与地图 | 历史代码细节、PRD 模板、长篇实现计划 |
-| **2. Planning** | 冻结的 PROJECT_BRIEF、living TECH_DESIGN、架构备选方案 | 具体的非关键业务代码、未获批的临时设想 |
-| **3. Building** | 当前 Task Handoff Contract、相关 PRD/AC/Seams、最小受影响代码与单测 | 整个 Release 的非关联模块代码、全部 Git 日志 |
+| **2. Planning** | 冻结的 PROJECT_BRIEF、living TECH_DESIGN、Stack Profile、架构备选方案 | 具体的非关键业务代码、未获批的临时设想 |
+| **3. Building** | 当前 Task Handoff Contract、相关 PRD/AC/Seams、适用技术栈规则、最小受影响代码与单测 | 整个 Release 的非关联模块代码、全部 Git 日志 |
 | **4. Review** | 冻结 PRD/AC、本次 Release 纯净 Diff、Task 级单测证据 | 漫长的调试过程、全部聊天上下文 |
 | **5. Testing** | Test Matrix、系统运行环境、端到端测试入口与探针配置 | 内部辅助函数的细枝末节、早先废弃的原型代码 |
 | **6. Shipping** | `VERIFICATION.md`、CHANGELOG、VERSION、部署配置 | 已经通过的单元测试过程细节 |

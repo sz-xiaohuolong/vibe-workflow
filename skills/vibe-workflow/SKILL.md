@@ -15,6 +15,7 @@ description: Use when 软件项目任务跨越多个步骤、会话或 Release�
 4. 只有对应当前被测输入与环境的有效证据才能支持完成声明；不得把授权、POC、已写代码或他人摘要当成验证。
 5. 发布授权与验证状态独立；已发布历史封存，当前事实只更新适用文档。
 6. 每个任务只有一个执行编排 owner；专业技能不能自行扩大范围、生成第二套权威文档或接管下一阶段。
+7. 代码、依赖、运行时配置、测试或构建入口实现前，先依据项目事实建立或核对技术栈规则，写入真实 `AGENT.md`/`AGENTS.md`，通过技术基线 Gate 后再进入 Building。
 
 ## 本次交付边界
 
@@ -22,16 +23,18 @@ description: Use when 软件项目任务跨越多个步骤、会话或 Release�
 
 ## 先选执行路径
 
-先按宿主机制读取适用项目规则，并按 [规则入口定位](references/init.md#规则入口定位) 找到项目实际采用的 `AGENT.md` 或 `AGENTS.md`；确认请求、影响范围和已有授权，检查产品、Schema、安全、外部付费/数据边界、破坏性动作及发布风险，再分类。文件少不代表低风险。
+先按宿主机制读取适用项目规则，并按 [规则入口定位](references/init.md#规则入口定位) 找到项目实际采用的 `AGENT.md` 或 `AGENTS.md`；确认请求、影响范围和已有授权，检查产品、Schema、安全、外部付费/数据边界、破坏性动作及发布风险，再分类。涉及实现时按 [技术栈规则沉淀](references/stack-rules.md) 建立或核对 Stack Profile。文件少不代表低风险。
 
 | 路径 | 适用条件 | 最小闭环 |
 |---|---|---|
 | 普通 Git | 只要求 Commit / Push / PR | [Lightweight Git Workflow](references/execution.md#lightweight-git-workflow)；检查目标、diff 与已有证据后执行 |
-| Tiny | 精确、单点、低风险、无共享状态和未决 Gate | 读相关文件 → 修改 → 最小检查 → 报告；已有进度约定只更新相关一行 |
+| Tiny | 精确、单点、低风险、无共享状态和未决 Gate | 读相关文件与适用技术栈规则 → 修改 → 最小检查 → 报告；已有进度约定只更新相关一行 |
 | Bounded | 有限业务闭环，范围与验收已知 | 一份已有任务记录或简短计划，相关测试和针对性审查；不强制多角色评审 |
 | Architectural / 正式 Release | 长期架构/公共契约选择、多领域风险，或明确发布边界 | 按下述七阶段推进，读取相关 reference |
 
 Tiny 使用用户精确请求作为 **task-local frozen intent**，不要求 Release ID、整套 PRD/PLAN、正式阶段迁移或 `.evidence/` 目录。默认不启用 grilling、brainstorming、autoplan、子代理、worktree、全量 Review/QA、retro；实际风险或用户显式要求才扩展。文档、文案、静态配置和无行为变化的小修改不机械补 TDD 测试。实现后报告恰好验证了什么，不把局部通过升级为 Release VERIFIED。
+
+代码实现型 Tiny 若缺少适用技术栈规则，先建立当前任务所需的最小 Stack Profile，但不因此创建完整 Release 文档套件。
 
 所有执行路径中，需要视觉判断的 UI 新建、重设计或调整，在首次 UI 编辑前执行[前端设计编排](references/orchestration.md#前端设计编排)，Tiny 也适用；默认由实际注册的 `impeccable` 承担设计，复用项目依据，参考按需。纯文案、无视觉影响的逻辑、后端及普通 Git 操作跳过。
 
@@ -41,12 +44,12 @@ Tiny 使用用户精确请求作为 **task-local frozen intent**，不要求 Rel
 
 Tiny 与普通 Git 只读取适用规则、相关文件和必要的现有状态；不遍历所有 Release 文档。其余任务：
 
-1. 查找唯一 Document Map 与当前进度，缺失时再发现等价路径；普通恢复不自动 init 或补齐模板。空仓库新项目获准进入 Planning 时执行下述最小规则接入。
+1. 查找唯一 Document Map 与当前进度，缺失时再发现等价路径；普通恢复不自动 init 或补齐模板。空仓库新项目获准进入 Planning 时执行下述最小规则接入，并在实现前建立技术栈基线。
 2. 用 Git、代码、测试核验当前 Release、Stage、State、Task 和稳定点；报告与聊天或文档的冲突。
 3. 未决产品/风险选择先过 Gate；已经确认的范围进入当前工作，不重新对质。
-4. 根据 [context.md](references/context.md) 加载最小任务上下文。
+4. 根据 [context.md](references/context.md) 加载最小任务上下文；实现任务额外加载 Stack Profile、规则依据和适用命令。
 
-`$vibe-workflow init` 用于接管仓库、建立职责地图，并将[通用工作约定](assets/templates/AGENT_RULES.md)合并到真实规则入口，执行 [init.md](references/init.md)；它是 Agent 执行的对话协议，不要求 CLI 或额外工具。正常 init 已授权必要的规则与文档入口更新；明确只读时只报告差异。现状审计可以先于需求冻结。
+`$vibe-workflow init` 用于接管仓库、建立职责地图，将[通用工作约定](assets/templates/AGENT_RULES.md)合并到真实规则入口，并对存在实现事实的仓库按 [init.md](references/init.md) 沉淀最小技术栈规则；它是 Agent 执行的对话协议，不要求 CLI 或额外工具。正常 init 已授权必要的规则与文档入口更新；明确只读时只报告差异。现状审计可以先于需求冻结。
 
 空仓库直接调用本 Skill 启动新项目时，首轮需求澄清不写任何工程文件；范围与验收确认且获准进入 Planning 后，按 [新项目最小接入](references/init.md#新项目最小接入) 自动建立规则入口并合并同一模板，在正式实现前完成，无需另说 init。已有明确范围与授权直接复用；Tiny、普通 Git、临时目录单点任务和只读审计不触发该初始化。
 
@@ -61,14 +64,16 @@ Tiny 与普通 Git 只读取适用规则、相关文件和必要的现有状态�
 | 阶段 | 核心职责 | 按需选择专业技能 | 出口证据 |
 |---|---|---|---|
 | **1. Thinking** | 澄清未决产品范围、冻结可测目标 | 自动优先 Matt `grilling`；`grill-me` 仅供用户显式调用；缺失时内置结构化提问 | 已确认范围与验收，无阻塞产品问题 |
-| **2. Planning** | 新项目先最小规则接入；基于冻结需求比较技术方案、拆解任务与 Test Seams | 复杂方案选 `gstack:autoplan` 或所需单项评审；复杂计划用 `superpowers:writing-plans` | 必要方案批准、依赖与验收可执行 |
-| **3. Building** | 小切片实现、行为测试、失败熔断 | 行为改动用 `superpowers:test-driven-development`；复杂计划可选 SDD 或 executing-plans；排障只选一个技能 | 实现与局部适用检查通过 |
+| **2. Planning** | 新项目先最小规则接入并建立技术栈基线；基于冻结需求比较技术方案、拆解任务与 Test Seams | 复杂方案选 `gstack:autoplan` 或所需单项评审；复杂计划用 `superpowers:writing-plans` | 必要方案批准、技术栈依据、依赖与验收可执行 |
+| **3. Building** | 通过技术基线 Gate 后按小切片实现、行为测试、失败熔断 | 行为改动用 `superpowers:test-driven-development`；复杂计划可选 SDD 或 executing-plans；排障只选一个技能 | 实现遵循适用 AGENTS 规则并通过局部检查 |
 | **4. Review** | 在高成本系统测试前核对规格与风险 | `gstack:review` 或 `superpowers:requesting-code-review` 二选一；确有风险时追加专项 | 无阻断问题；记录被审查范围 |
 | **5. Testing** | 验证受影响系统路径，复用有效证据 | 只读验收选 `gstack:qa-only`、`gstack:browse` 或原生测试；`qa` 仅在修复已获授权时使用 | 适用 AC 的证据矩阵，缺口如实记录 |
 | **6. Shipping** | 按精确授权发布并核实目标结果 | 默认原生 Git + 项目发布命令；显式要求 PR 时才选相应 ship/合并流程 | 发布目标与版本匹配，适用 smoke/健康检查通过 |
 | **7. Reflecting** | 沉淀有价值的经验 | 有跨任务过程数据或用户要求时用 `gstack:retro`；简单交付简短记录 | 相关 living docs 与历史事实一致 |
 
 `superpowers:brainstorming` 不作为 Planning 固定前置：新版负责产品意图探索，不能在需求已冻结后重新访谈或抢先转入 writing-plans。用户显式请求时按当前任务边界使用；未决产品问题回到 Thinking。
+
+实现前必须完成[技术栈基线 Gate](references/stack-rules.md#实现前技术基线-gate)：规则入口已定位，Stack Profile 已由项目事实和一手文档核验，适用的语言/框架/命令/目录边界已写入真实 `AGENT.md` 或 `AGENTS.md`，并已传入 Task Context Pack。规则状态为 `UNKNOWN` 或存在影响当前实现的未核验项时，停在调查或对应 Human/Risk Gate；技术栈规则沉淀不替代产品、架构、Schema、权限、安全、付费服务或发布 Gate。
 
 ## 技能编排契约
 

@@ -10,7 +10,7 @@
 2. 找到职责等价物时沿用，不额外创建平行目录。
 3. 只有职责缺失时，才从 `assets/templates/` 复制相应模板。
 4. 在项目已有 Document Map、`DOCUMENT_MAP.md` 或等价索引中记录“职责 → 实际路径 → 状态 → 依据”。一个仓库只维护一个权威地图；索引只导航，不承载产品或技术结论。首次审计和重跑规则见 [init.md](init.md)。
-5. 正常 init 或新项目获准进入 Planning 时，按 [接入与最小合并协议](init.md) 合并唯一[通用模板](../assets/templates/AGENT_RULES.md)；保留人工规则与冲突条款，只补缺失行为和已核验的事实源入口。只读不写入；规则文件不复制需求、架构、数据库或进度正文。
+5. 正常 init 或新项目获准进入 Planning 时，按 [接入与最小合并协议](init.md) 合并唯一[通用模板](../assets/templates/AGENT_RULES.md)，并在需要实现时按[技术栈规则沉淀](stack-rules.md)写入最小 Stack Profile；保留人工规则与冲突条款，只补缺失行为和已核验的事实源入口。只读不写入；规则文件不复制需求、架构、数据库或进度正文。
 
 新建需求文档默认使用 `PRD.md`，名称为“产品需求文档（PRD）”。存量项目已采用 `SPEC.md` 或其他等价路径时，仍将其识别为 PRD 的事实 owner，并在唯一地图中登记实际路径；不强制迁移、不复制第二份、不改写历史。下文的 PRD 均包含这类等价入口；`SPECIFIED` 等机器状态保持不变。
 
@@ -62,10 +62,10 @@ API 调用文档按接口使用方需要维护，优先沿用既有 API 文档�
 
 | Artifact | 职责 |
 |---|---|
-| 实际规则入口（AGENT.md 或 AGENTS.md） | Agent 长期行为规则、事实源入口、已核验项目命令；不复制业务正文 |
+| 实际规则入口（AGENT.md 或 AGENTS.md） | Agent 长期行为规则、技术栈摘要、黄金规则、事实源入口和已核验项目命令；不复制业务正文 |
 | PROJECT.md | 当前项目定位、当前 Release、Quality Profile；可承载既有 Document Map |
 | DOCUMENT_MAP.md 或既有地图 | 治理职责的真实路径、状态和定位依据；仅作导航 |
-| TECH_DESIGN.md | 当前真实架构、模块、接口、数据、权限、运行和验证入口 |
+| TECH_DESIGN.md | 当前真实架构、模块、接口、数据、权限、运行和验证入口；不与 Agent 技术栈规则重复维护 |
 | API.md 或既有调用文档（按需） | 面向调用方的接入、认证、输入输出、错误、示例与兼容限制；引用已有权威契约 |
 | PROGRESS.md | 当前 State/Status/Slice/Task、Last Stable Commit、证据、阻塞和 Next Task |
 | DEC-xxx.md | 重大选择、方案、取舍、批准、影响和恢复 |

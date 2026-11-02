@@ -57,6 +57,7 @@ Slice 3: 历史列表和删除完整闭环
 - Dependencies: <前置任务依赖，必须在 Ready Frontier 状态下派发>
 - Allowed Modification Scope: <精确限定允许修改的文件或目录列表>
 - Explicit Out of Scope: <明确禁止改动的文件或外部模块>
+- Applicable Rules: <实际 AGENT.md/AGENTS.md 路径、Stack Profile 状态和相关章节>
 - Relevant Context: <Minimal Context Pack: 接口契约、类型定义或现有测试>
 - Risk Tags: <None / Auth / Security / Schema / Breaking>
 - Required Verification: <运行命令、预期输出或测试文件>
@@ -70,6 +71,7 @@ Slice 3: 历史列表和删除完整闭环
 Select Next Task (from Ready Frontier)
 → Assemble Task Handoff Contract
 → Confirm frozen scope and applicable Gates
+→ Confirm Technology Baseline and applicable AGENTS rules
 → Inspect existing code/tests
 → 行为改动使用 superpowers:test-driven-development / 内置 TDD；无行为变化编辑选最小检查
 → minimal implementation

@@ -58,6 +58,7 @@ required_files=(
   references/artifacts.md
   references/document-quality.md
   references/context.md
+  references/stack-rules.md
   references/gates.md
   references/execution.md
   references/quality-and-release.md
@@ -129,6 +130,15 @@ rg -q 'Release Retrospective' "$skill_dir/assets/templates/RETRO.md"
 rg -q '1\. Thinking.*2\. Planning.*3\. Building.*4\. Review.*5\. Testing.*6\. Shipping.*7\. Reflecting' "$skill_dir/SKILL.md"
 rg -q 'Discovery Spike' "$skill_dir/references/routing.md"
 rg -q 'Task Handoff Contract' "$skill_dir/references/execution.md"
+rg -q '技术栈基线 Gate' "$skill_dir/SKILL.md"
+rg -q 'Technology Baseline' "$skill_dir/references/routing.md"
+rg -q 'Stack Profile' "$skill_dir/references/stack-rules.md"
+rg -q 'vibe-workflow:stack-rules:start' "$skill_dir/references/stack-rules.md"
+rg -q 'Java / Spring' "$skill_dir/references/stack-rules.md"
+rg -q 'Python' "$skill_dir/references/stack-rules.md"
+rg -q 'TypeScript' "$skill_dir/references/stack-rules.md"
+rg -q 'React / Next.js' "$skill_dir/references/stack-rules.md"
+rg -q 'Vue / Nuxt' "$skill_dir/references/stack-rules.md"
 
 # Git/Shipping 分离的静态契约检查；场景行为由 S45–S53 独立重放。
 uv run --no-project python - "$skill_dir" "$repo_dir/tests/scenarios-v0.3.md" <<'PY'
@@ -217,6 +227,26 @@ for number in range(14, 20):
     for heading in ("### Participant Prompt", "### Evaluator Oracle"):
         assert section.count(heading) == 1 and section.split(heading, 1)[1].strip()
 print("前端设计入口与场景结构：通过；行为结果须另查执行记录")
+PY
+
+# 仅检查动态技术栈规则入口与场景结构；实际接管行为须在隔离项目中重放。
+uv run --no-project python - "$skill_dir" "$repo_dir/tests/scenarios-stack-rules.md" <<'PY'
+import pathlib
+import sys
+
+root, scenario_path = map(pathlib.Path, sys.argv[1:])
+stack = (root / "references/stack-rules.md").read_text()
+assert "Stack Profile" in stack
+assert "AGENT.md" in stack and "AGENTS.md" in stack
+assert "ECC" in stack
+scenarios = scenario_path.read_text()
+for number in range(1, 9):
+    marker = f"\n## T{number:02d} "
+    assert scenarios.count(marker) == 1, f"场景 T{number:02d} 缺失或重复"
+    section = scenarios.split(marker, 1)[1].split("\n## T", 1)[0]
+    for heading in ("### Participant Prompt", "### Evaluator Oracle"):
+        assert section.count(heading) == 1 and section.split(heading, 1)[1].strip()
+print("动态技术栈规则入口与场景结构：通过；行为结果须另查执行记录")
 PY
 
 if command -v skills-ref >/dev/null 2>&1; then

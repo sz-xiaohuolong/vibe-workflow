@@ -13,6 +13,7 @@ Applicable repository rules
 → Product/Risk/Decision Gates
 → Task Type
 → Complexity
+→ Technology Baseline
 → Document Budget
 → Quality Profile
 → Dependency / Shared-state analysis
@@ -43,7 +44,7 @@ Pre-Freeze 需求探索阶段：自动需求对质优先使用 Matt 的 `grillin
 
 使用用户精确请求作为 task-local frozen intent。直接执行“相关文件 → 修改 → 最小检查 → 报告”，不要求 Release ID，不新建 PROJECT_BRIEF、PRD、TECH_DESIGN、PLAN 或证据目录。已有 PROGRESS/CHANGE 约定只做最小同步。
 
-Tiny 默认由当前 Agent 原地执行，不启动需求访谈、autoplan、子代理、worktree、完整 Review/QA 或 retro。Production 项目也按本次实际风险选择检查。无行为变化的文档、文案、静态值编辑不强制 TDD；实际行为变化仍需相关验证，风险 Gate 优先。
+Tiny 默认由当前 Agent 原地执行，不启动需求访谈、autoplan、子代理、worktree、完整 Review/QA 或 retro。Production 项目也按本次实际风险选择检查。无行为变化的文档、文案、静态值编辑不强制 TDD；实际行为变化仍需相关验证，风险 Gate 优先。Tiny 若修改代码、依赖或运行时配置，仍须先完成当前范围所需的最小技术栈基线，不因此创建完整 Release 文档套件。
 
 若当前用户消息已精确指定单点、低风险且无语义变化的修改，它已经是该 Tiny Task 的明确人类决定；不要因为旧 baseline 的字面值不同而制造第二次 Human Gate。只有仍需 Agent 选择产品含义、边界、风险或 Acceptance 时，才升级为 `REQUIREMENT_CHANGE`。
 
@@ -86,11 +87,27 @@ Tiny 默认由当前 Agent 原地执行，不启动需求访谈、autoplan、子
 
 代码行数不是风险等级。一行匿名下载条件修改属于 Security Gate；nullable 字段仍属于 Schema Gate。
 
+## Technology Baseline
+
+技术栈基线是进入 Building 前的实现准备 Gate，不是新的产品阶段。适用对象是代码、行为配置、依赖、测试、构建脚本和部署入口修改；纯文档、普通 Git、只读审计和不影响运行时的静态编辑跳过。
+
+进入实现前必须：
+
+1. 定位并读取真实 `AGENT.md`/`AGENTS.md`，包括其中的通用约定和技术栈区域。
+2. 根据[技术栈规则沉淀](stack-rules.md)从清单/锁文件、运行时版本、配置、源码、测试和一手文档建立最小 Stack Profile。
+3. 将确认的语言、框架、包管理器、构建/测试命令、目录边界和本任务相关的错误/安全/接口约定写入真实规则入口；已有规则可复用时不重写。
+4. 确认 Stack Profile 为 `ESTABLISHED`，或为 `PARTIAL` 且未核验内容不影响当前 Task；有阻塞未知项时停在调查或 Human/Risk Gate。
+5. 把规则路径、依据和验证命令放入 Task Context Pack 或 Task Handoff Contract，然后才开始 Building。
+
+技术栈基线的事实优先级为：用户和宿主指令、项目人工规则、已核验项目事实、官方文档/一手工具、可选的 ECC 规则、通用规则。框架惯例不能覆盖项目现状；不自动带入固定测试覆盖率、文件行数、不可变性或 Agent 委派要求。
+
+当清单、锁文件、运行时、框架、受影响包或验证命令变化，或验证暴露出规则过时时，下一次受影响实现前刷新基线。刷新只修改受影响的受管理区域，不整块覆盖人工内容，不建立第二套技术规则文件。
+
 ## Document Budget
 
 | 情况 | 必需持久化内容 |
 |---|---|
-| Tiny，未采用 vibe docs | 不强制新增文档；精确请求 + diff + evidence |
+| Tiny，未采用 vibe docs | 不强制新增 Release 文档；代码实现若缺少技术栈基线，只补真实规则入口中的最小技术栈区域，再执行精确请求 + diff + evidence |
 | Tiny，已有受治理项目 | 按现有约定更新 PROGRESS/CHANGE 中相关一行 |
 | Bounded | Task/Feature contract、AC、相关 tests/evidence |
 | Architectural | 受影响的规格、目标设计、计划和验证事实；沿用等价文档，必要时记录 DEC；正式 Release 才建立发布基线 |

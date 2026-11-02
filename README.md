@@ -68,6 +68,7 @@ It does not teach an LLM how to write a function; it provides the **state machin
      → Replan in a clean context window
    ```
 5. **Context Governor (Attention Shield)**: Prevents context window poisoning by injecting only the *Minimal Sufficient Context* (Task Context Pack) and excluding historical releases and massive git logs.
+6. **技术栈基线与渐进披露**：涉及代码、依赖、运行时配置、测试或构建变更前，`init` 根据仓库事实生成最小 Stack Profile，并将已核验的命令、目录边界和少量项目规则写入真实 `AGENT.md` 或 `AGENTS.md`；详细技术规则按任务需要加载，ECC 仅作可选参考，不作为运行时依赖。
 
 ---
 
@@ -151,6 +152,8 @@ $vibe-workflow init 审计当前仓库，沿用已有文档与构建入口，建
 `init` 可重复执行；已有地图优先沿用，缺少时才创建 `DOCUMENT_MAP.md`。v0.2 还明确六类跨模块触发，并区分 `IMPLEMENTED_UNVERIFIED`、`POC_VALIDATED`、`VERIFIED`。行为回归记录见 [v0.2 验证](tests/results/v0.2.md)。
 
 正常 init 自动合并[通用 Agent 工作约定](skills/vibe-workflow/assets/templates/AGENT_RULES.md)，沿用项目已采用的 `AGENT.md` 或 `AGENTS.md`；无入口时使用用户指定名称，否则默认 `AGENTS.md`。只补语义缺口，保留人工内容和冲突规则，重复执行不制造 diff；只读请求不写文件。文件名兼容不保证宿主自动加载，恢复时定位真实入口。详见[使用教程](docs/USER_GUIDE.zh-CN.md#32-接管已有仓库)。
+
+正常 `init` 或涉及实现的任务会在进入 Building 前核对技术栈基线：只写入由项目事实、用户决定或一手文档确认的技术栈摘要、验证命令、目录边界和黄金规则；可访问的 ECC 规则只按已识别技术族群按需读取。未知项影响当前实现时停在技术基线 Gate。纯文档、普通 Git 和不影响运行时的 Tiny 编辑不触发规则生成。
 
 当前文档约定：`PROGRESS` 首屏先给最多三行摘要；PRD 的摘要后按标准章节展开完整有效需求；短切片只在当前 Release 的计划与进度中推进；必要原始证据按需暂存于被忽略的 `.evidence/`，运行证据默认保留可读摘要与结果指针，正式 Release 验证需另有可长期取回的证明。参见[中文说明](README.zh-CN.md)与[行为复核](tests/results/v0.2.1.md)。
 
