@@ -162,7 +162,7 @@ v0.2 还明确六类跨模块触发条件，并在进度中区分 `IMPLEMENTED_U
 
 内容按读者目的组织借鉴了 [Diátaxis 官方指南](https://diataxis.fr/how-to-use-diataxis/)；它并不要求预建四类目录。摘要卡和 `.evidence/` 是本 Skill 为上述问题制定的约定，并非 Diátaxis 的硬性规则。
 
-文档写作以五份[可填写模板](skills/vibe-workflow/assets/templates/)为基础：`PROJECT_BRIEF` 保留概要和确认基线；`PRD` 用标准九章展开用户、功能规则及验收；`PROPOSED_DESIGN` 写目标技术方案和详细契约；`TECH_DESIGN` 写已实现、经核验的当前架构；`IMPLEMENTATION_PLAN` 写环境、文件映射、阶段任务和验收追溯。按[文档写作规范](skills/vibe-workflow/references/document-quality.md)裁剪不适用内容，适用的数据、接口、页面状态和埋点必须展开，示例数值不作为默认承诺。实际进度和结果由 `PROGRESS` / `VERIFICATION` 维护。各类写法见[正例与反例](skills/vibe-workflow/assets/examples/document-quality.md)。
+文档写作以五份[可填写模板](skills/vibe-workflow/assets/templates/)为基础：`PROJECT_BRIEF` 保留概要和确认基线；`PRD` 用标准九章展开用户、功能规则及验收；`PROPOSED_DESIGN` 写目标技术方案及接口、数据与行为约定；`TECH_DESIGN` 写已实现、经核验的当前架构；`IMPLEMENTATION_PLAN` 写环境、需修改的文件、任务步骤和验收对应关系。按[文档写作规范](skills/vibe-workflow/references/document-quality.md)裁剪不适用内容，适用的数据、接口、页面状态和埋点必须展开，示例数值不作为默认承诺。实际进度和结果由 `PROGRESS` / `VERIFICATION` 维护。正文、标题和填写提示都用同事讨论项目的中文，写清条件、动作和结果，保留失败处理与验证状态；必要术语首次简要解释。各类写法见[正例与反例](skills/vibe-workflow/assets/examples/document-quality.md)。
 
 新建需求文档默认使用 `PRD.md`，标题为“产品需求文档（PRD）”；旧项目已有 `SPEC.md` 时作为等价入口继续沿用，不强制改名、迁移、复制或改写历史，`SPECIFIED` 等机器状态保持不变。
 
