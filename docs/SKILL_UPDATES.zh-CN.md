@@ -1,6 +1,17 @@
 # 技能更新与编排调整记录
 
-最新调整日期：2026-11-28。本记录追踪 vibe-workflow 的主要架构演进与精简重构；提交状态以 Git 记录为准。
+最新调整日期：2026-11-29。本记录追踪 vibe-workflow 的主要架构演进与精简重构；提交状态以 Git 记录为准。
+
+## 2026-11-29：验证盲区声明、隐性决策披露与防摘要衰减
+
+聚焦验证与汇报闭环的 4 项轻量增强（全仓仅净增少量核心规则，不新增文件或门禁，严格保持 Tiny 保护线）：
+
+- **验证盲区与同源局限声明**：在 [verification-and-release.md](../skills/vibe-workflow/references/verification-and-release.md) 与 [VERIFICATION.md](../skills/vibe-workflow/assets/templates/VERIFICATION.md) 中明确先展示原始命令与输出摘要、再给结论，同时说明通过的检查“证明了什么”与“没证明什么”（含同源测试局限）；高风险改动若说不清检查可能漏掉什么，须转人工评审。
+- **隐性决策显性披露**：在 [execution.md](../skills/vibe-workflow/references/execution.md) 与 [AGENT_RULES.md](../skills/vibe-workflow/assets/templates/AGENT_RULES.md) 中补充 Bounded 及以上任务汇报单列本轮自主拍板的关键默认值与边界假设（无则略过，Tiny 不强制），降低理解债务。
+- **新鲜上下文盲区自检**：高风险 Bounded 与 Complex 任务收口前增加一次低成本的新鲜上下文盲区反问（找出最可能遗漏的 1–2 个边界或假设）。
+- **任务委派防摘要衰减**：在 [execution.md](../skills/vibe-workflow/references/execution.md) 的委派清单明确要求关键事实直指原始权威文档、代码或报错原文，禁止下游仅凭多手摘要开工。
+
+---
 
 ## 2026-11-28：通用轻量化重构与全仓同步治理
 
