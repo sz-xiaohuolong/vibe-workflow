@@ -1,6 +1,9 @@
-# Vibe Workflow Rules for Cline / Roo Code
+# Vibe Workflow (Cline / Roo Code Thin Adapter)
 
-- Requirements Freeze: Confirm Requirement Status is FROZEN with zero Open Questions before writing code.
-- Human Gates: Halt and prompt the user for explicit approval on scope changes, schema migrations, security rules, and destructive operations.
-- Evidence Gate: Run fresh verification commands before claiming completion.
-- Circuit Breaker: Revert to last stable commit and halt patching when 3 consecutive fixes fail.
+Scale process rigor to task risk. Full rules and templates live in your installed `vibe-workflow` skill (`.agents/skills/vibe-workflow/SKILL.md` or `~/.agents/skills/vibe-workflow/SKILL.md`).
+
+- **Route by Risk**: Ordinary Git (`commit`/`push`/`PR`) and low-risk `Tiny` edits execute directly with minimal checks and zero ceremony docs; clarify unconfirmed requirements before creating engineering files or code.
+- **Repository as Memory**: Verify state from Git, code, tests, and existing docs (`AGENT.md`/`AGENTS.md`, `SPEC.md`) instead of chat history.
+- **Tiered Human Gates**: Require explicit approval for scope changes, public compatibility, permissions/security, external paid services, irreversible actions, and production schema migrations (prototypes without existing data only need brief semantic confirmation).
+- **Circuit Breaker**: Stop after 3 consecutive failures or cascading regressions; preserve the last stable state, record a Debug Snapshot, and replan in a clean context.
+- **Fresh Evidence & Honest Status**: Claim `DONE`/`VERIFIED` only with real results matching the current diff and environment; reuse valid evidence without blind reruns. Never forge `VERIFIED` even when a human explicitly accepts risk to ship.

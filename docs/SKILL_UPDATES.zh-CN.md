@@ -1,11 +1,23 @@
 # 技能更新与编排调整记录
 
-最新调整日期：2026-10-25。本记录覆盖 vibe-workflow 工作区调整及 2026-10-13 的本机依赖更新；提交与远程同步状态以 Git 记录为准。业务项目中的既有证据保持原样。
+最新调整日期：2026-11-28。本记录追踪 vibe-workflow 的主要架构演进与精简重构；提交状态以 Git 记录为准。
+
+## 2026-11-28：通用轻量化重构与全仓同步治理
+
+面向“通用轻量级工作流 Skill”定位，对过度设计、高重复防御条款、重型门禁与模板割裂完成系统瘦身：
+
+- **入口与参考文档大幅收敛**：`SKILL.md` 拆散超长压缩段落、清晰收敛为 6 条核心不变量 + 4 条执行路径 + 7 阶段概览；11 份 `references/` 归并去重为 7 份职责单一文档（`routing.md`、`gates.md`、`init.md`、`execution.md`、`verification-and-release.md`、`artifacts.md`、`ecosystem-adapters.md`），消除同一例外条款在 9～11 个文件反复打补丁的问题。
+- **核心流程彻底技能无关**：移除 `SKILL.md`、`CONSTITUTION.md` 与核心参考文档中硬编码的第三方技能名、`awesome-design-md` URL 及未定义的 `ECC` 污染；将可选第三方生态映射与防冲突边界下沉到单篇按需文档 [ecosystem-adapters.md](../skills/vibe-workflow/references/ecosystem-adapters.md)。
+- **守护 Tiny 路径与分级门禁**：代码型 Tiny 取消“5 步技术栈 Gate + 6 字段 Stack Profile”，仅在上下文核对命令与约定（完整技术栈沉淀仅在 `init`、新项目进入 Planning 或用户同意时写入）；UI 视觉设计流程不再穿透 Tiny 局部调整；Schema Gate 区分“无存量数据/原型”与“有存量/生产数据”；保留 `Verification Status` 与 `Shipping Authorization` 分离，同时支持人类显式知情承担风险时记录缺口后放行发布（绝不伪造 `VERIFIED`）。
+- **文档治理与模板统一瘦身**：将 15 份新旧割裂模板（7 中文详版 + 6 旧英文简版 + 2 地图/规则）统一收敛为 9 份风格一致的精简中文模板（`AGENT_RULES`、`PRD`、`TECH_DESIGN`、`IMPLEMENTATION_PLAN`、`PROGRESS`、`VERIFICATION`、`API`、`DECISION`、`BUG`）；明确根目录 `DESIGN.md` 留给前端 UI/视觉设计系统，中大型需求按 `docs/vibe/features/<slug>/` 聚拢维护，正式发版时在 `docs/vibe/releases/<release-id>/` 轻汇总验收并原地封存需求目录（零断链）；填写提示全部内聚在可见正文（修复 `PROGRESS.md` HTML 注释违规），删除冗余的 `document-quality.md` 与 194 行虚构正反例，并保持对存量项目 `SPEC.md`、`AGENT.md`、`PROPOSED_DESIGN.md`、`TECH_DESIGN.md` 的软兼容。
+- **全仓同步与校验升级**：同步重写英文 `README.md`（修复中英混排、5/6 支柱与写入时机矛盾）、`README.zh-CN.md`、`docs/USER_GUIDE.zh-CN.md`、`docs/concepts/*`、`adapters/*` 与 `install.sh`；升级 [validate_skill.sh](../tests/validate_skill.sh) 补齐真实 `#anchor` 锚点校验、核心技能无关门禁与结构契约断言。
+
+---
 
 ## 2026-10-25：通用 Agent 规则与动态技术栈基线
 
 - 通用 `AGENT_RULES.md` 吸收 ECC 的轻量原则：复用优先、KISS/DRY/YAGNI、边界输入校验、显式错误处理、Secret 防护、行为改动优先回归验证，以及委派结果必须由 owner 收回和核验；不把固定覆盖率、文件行数、不可变性或特定 Agent 调用设为全项目硬门槛。
-- 新增[技术栈规则沉淀](../skills/vibe-workflow/references/stack-rules.md)：实现前按项目事实识别 Java/Spring、Python/FastAPI/Django/Flask、TypeScript/React/Vue 等技术族群，建立最小 Stack Profile、验证命令、目录边界和 5～8 条黄金规则；仅 `init`、新项目接入或用户同意时写入真实 `AGENT.md`/`AGENTS.md`，Tiny/Bounded 只在任务上下文使用。
+- 新增 `references/stack-rules.md`（已于 2026-11-28 合并至 [init.md](../skills/vibe-workflow/references/init.md)）：实现前按项目事实识别 Java/Spring、Python/FastAPI/Django/Flask、TypeScript/React/Vue 等技术族群，建立最小 Stack Profile、验证命令、目录边界和 5～8 条黄金规则；仅 `init`、新项目接入或用户同意时写入真实 `AGENT.md`/`AGENTS.md`，Tiny/Bounded 只在任务上下文使用。
 - 技术栈规则采用渐进式披露：ECC 和官方文档作为可选来源，详细规则按需读取；规则冲突保留项目人工约定，未知项影响实现时进入技术基线 Gate；纯文档、普通 Git、只读审计和不影响运行时的 Tiny 编辑跳过规则生成。
 - 同步更新初始化、路由、上下文、编排、执行、产物、宪法和用户指南；重复 `init` 在事实不变时保持规则文件字节不变。
 
@@ -22,7 +34,7 @@
 
 ## 2026-10-20：四类工程文档写作规范
 
-- 内置[文档写作规范](../skills/vibe-workflow/references/document-quality.md)和[正反例](../skills/vibe-workflow/assets/examples/document-quality.md)，覆盖需求分析、方案设计、实施计划、进度；保留原文件名和编号。
+- 内置 `references/document-quality.md` 和 `assets/examples/document-quality.md`（已于 2026-11-28 内聚至模板正文与 [artifacts.md](../skills/vibe-workflow/references/artifacts.md)），覆盖需求分析、方案设计、实施计划、进度；保留原文件名和编号。
 - 四类模板按实际条件展开流程、状态、测试接缝及交接信息；简单更新保持局部，复杂任务保留约束、依赖、验证和恢复，不增加审批。
 - 完成三类固定场景的生成对照与事实检查，修复了初次输出自行补定匹配语义的问题；静态校验通过，用户阅读体验待评阅。原始输出、修正依据和检查限制见[对照记录](../tests/results/document-quality.md)。
 
@@ -73,7 +85,7 @@ gstack 的 Claude、Cursor、Codex 全局安装均显示 `1.91.95.0`。Codex 缺
 5. **个人发布默认直发**：原生 Git + 项目发布命令，只有用户显式要求才创建 PR；同步远程不隐含打 Tag、创建 Release 或部署。保护分支拒绝直推时报告限制，不自动绕过或另开 PR。
 6. **保留与清理分开**：7 天只使文件成为候选；活跃、被引用、固定保留及不可重建证据受保护，历史清理需要授权。这些规则不是自动清理器，也不能限制 Codex 自身日志。
 
-README、工程宪法、使用指南、生命周期概念页与验证模板同步更新。[项目配置示例](USER_GUIDE.zh-CN.md#44-按项目配置证据策略)可直接复用。
+README、工程宪法、使用指南、生命周期概念页与验证模板同步更新。[项目配置示例](USER_GUIDE.zh-CN.md#按项目配置证据策略可选)可直接复用。
 
 ## 核验结果与限制
 

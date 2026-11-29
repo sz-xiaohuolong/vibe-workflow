@@ -1,52 +1,36 @@
-# BUG-<ID> — <问题标题>
+# 缺陷记录 BUG-<ID> — <问题标题>
 
-- Status: `REPORTED`
-- Reported At: `<日期>`
-- Affected Release: `<Release ID>`
-- Related REQ/AC: `未关联`
-- Introduced By: `未确认`
+> 填写说明：仅用于复杂、跨模块或需独立追溯根因与回归的 Bug；简单单点修复直接沿用现有任务或 Issue。定位根因前不盲目试改代码。成稿后删除本提示与占位符。
 
-## Symptom and Impact
+- **状态**：`REPORTED`（`REPORTED | INVESTIGATING | FIXED_UNVERIFIED | VERIFIED | WONTFIX`）
+- **发现时间与环境**：<YYYY-MM-DD · 版本/分支/运行环境>
+- **关联需求 / 范围**：<Release ID 或 REQ/AC；无则写无>
 
-- Symptom: `待复现`
-- User Impact: `待确认`
-- Environment/Version: `待确认`
+## 1. 症状与影响
 
-## Reproduction
+- **观察现象**：<具体错误、异常表现及受影响用户或模块>
+- **预期行为**：<以有效 PRD/AC 或既有契约为准>
 
-1. 待复现
+## 2. 复现步骤与证据
 
-- Expected: `以 Effective PRD/AC 为准，待关联`
-- Actual: `待观察`
+1. <最小稳定复现步骤>
+2. <触发动作与实际输出>
 
-## Evidence
+- **证据定位**：<关键报错摘要、相关 commit/diff 或日志指针；复现状态标 `CONFIRMED` / `UNVERIFIED`>
 
-- Logs/Errors: `未收集`
-- Relevant Diff/Commit: `未确认`
-- Reproduction Result: `UNVERIFIED`
+## 3. 根因分析与归属判断
 
-## Root Cause
+- **根因结论**：<待确认，或指向具体代码/配置/状态流原因>
+- **归属判断**：`实现缺陷（Bug）` / `需求预期变更（转 Requirement Change）` / `待确认`
 
-`UNCONFIRMED`
+## 4. 尝试记录（按需）
 
-## Attempts
+| 次数 | 假设 | 变更或探针 | 真实结果 |
+|---|---|---|---|
+| 1 | <根因假设> | <执行动作> | <通过 / 失败及新证据> |
 
-| Attempt | Hypothesis | Change/Probe | Result | New Evidence |
-|---|---|---|---|---|
-| 1 | `未提出` | `未执行` | `未执行` | `无` |
+## 5. 修复、回归测试与结论
 
-## Fix and Regression Test
-
-- Fix: `未实现`
-- Regression Test: `未建立`
-- Verification: `UNVERIFIED`
-
-## Requirement Check
-
-- Implementation Bug or Requirement Change: `UNCONFIRMED`
-- Change Proposal: `不适用/待建立`
-
-## Result
-
-- Commit/Artifact: `无`
-- Remaining Risk: `待确认`
+- **修复内容**：<最终改动与对应 commit>
+- **回归测试**：<新增或更新的失败→通过回归用例及真实运行结果>
+- **遗留风险**：<无，或说明仍存在的限制>

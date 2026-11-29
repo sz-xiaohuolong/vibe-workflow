@@ -1,137 +1,86 @@
-# Product、Requirement 与 Decision Gates
+# 决策关卡与风险分级
 
 ## 何时读取
 
-需求未冻结、发现 scope creep、需要 Schema/权限/公开接口/付费服务/破坏性操作，或不确定一个选择属于 Product Intent 还是 Implementation Detail 时读取本文件。
+需求未冻结、发现范围蔓延、涉及数据库 Schema、长期架构、权限/安全、外部付费服务、破坏性操作或正式发布时读取。
 
-## Product Intent 与 Implementation Detail
+## Product Intent vs Implementation Detail
 
-Product Intent 必须由人类确认：
-
-- 功能范围、非目标、目标用户、核心用户流程。
-- 平台与 Release 边界。
-- 关键限制、Acceptance Criteria。
-- 数据业务含义、保留/删除语义。
-- 权限、安全、公开兼容性和付费承诺。
-
-Implementation Detail 默认委派给 Agent：
-
-- 私有命名、类/函数拆分、helper。
-- 私有接口和普通目录组织。
-- 测试文件组织。
-- 在不改变外部承诺时沿用仓库模式的局部实现。
-
-判定问题：选择是否改变用户承诺、外部契约、数据含义、权限边界、长期成本或难以回退的方向？是，则进入 Gate。
-
-## Requirement Change Workflow
-
-```text
-STOP affected implementation
-→ gather evidence
-→ write change proposal
-→ Human Decision
-→ new Requirement Version/baseline
-→ update Effective PRD
-→ impact analysis
-→ update Design/Plan/Progress
-→ resume from earliest invalidated state
-```
-
-Change Proposal 必须包含：
-
-1. Current Requirement 和关联 REQ/AC。
-2. Problem。
-3. Evidence。
-4. Impact：用户、数据、权限、兼容性、成本、计划和验证。
-5. Options 与 trade-offs。
-6. Recommendation 和理由。
-7. Recovery/rollback。
-8. Human Decision Required。
-
-未确认时可以调查并保存待确认方案；不得把它写成 Effective PRD、migration 或既成产品行为。
-
-## Approval Contract
-
-有效批准必须指向明确范围及已知影响；沿用会话中已经覆盖本次目标的决定，不因换技能、文档或阶段重复请求。精确的低风险 Tiny/Bounded 请求可直接成为任务意图，不要求人为补齐 Release ID。以下不充分：
-
-- “直接做吧”但没有冻结范围。
-- “你自己决定细节”但选择改变产品行为。
-- “就一个字段”但数据语义、迁移和恢复尚未说明。
-- 对旧方案的批准被用于扩大后的新方案。
-
-调查完成、代码写法已知、方案文档已创建都不等于获批。方案影响发生实质变化时，状态回到 `WAITING_HUMAN` 并重新确认。
-
-普通 Git 操作采用 [Lightweight Git Workflow](execution.md#lightweight-git-workflow)：用户明确要求 Commit / Push / PR，且仓库、diff 范围与目标已确定时，该请求就是本次操作的明确授权；`COMMIT_AND_PUSH` 的授权覆盖同一范围内的提交和推送，不再重复申请。普通 Git 操作授权不等于 Shipping Authorization。目标分支不明、force push（包括 `--force-with-lease`）、覆盖历史、未授权危险修改或已知部署副作用须单独明确确认；普通 Push 授权不能被扩大使用。
-
-## Schema / Migration Gate
-
-任何表、字段、索引、约束、关系、数据回填、删除或等价 ORM schema 变更都遵循：
-
-```text
-investigate
-→ proposal marked pending
-→ explicit human approval of the presented plan
-→ migration implementation
-→ migration verification
-```
-
-方案至少说明：
-
-| 项目 | 内容 |
+| 归属 | 范围 |
 |---|---|
-| 业务语义 | 谁创建/读取/修改/删除，状态和保留期含义 |
-| 现状 | 表结构、数据量/质量、读写路径、下游依赖 |
-| 模型 | 类型、可空性、默认值、主外键、唯一/检查约束、索引 |
-| 选项 | 维持现状、扩字段、拆/合表或其他方案的取舍 |
-| 迁移 | 顺序、锁/性能、回填、兼容窗口、发布次序 |
-| 安全 | 权限、敏感数据、审计、软删/硬删 |
-| 恢复 | 备份、失败处理、可验证 rollback/forward fix |
+| **人类决定（Product Intent）** | 功能范围与非目标、核心用户流程、平台与发布边界、验收标准（AC）、数据业务语义与保留/删除规则、权限安全、公开兼容性、付费与不可逆操作 |
+| **Agent 自主决定（Implementation Detail）** | 私有命名、类/函数拆分、helper 抽取、局部目录与测试组织、不改变外部承诺的常规实现 |
 
-产品负责人说“直接迁移”不能替代对具体数据方案的批准，除非上述语义、影响和恢复已经展示并被明确接受。
+**判断准则**：该选择是否改变用户承诺、外部契约、数据含义、权限边界、长期成本或难以回退的方向？是则停下确认，否则自主决定。
+
+## 有效授权原则
+
+- 已覆盖本次目标与影响的明确请求或历史批准直接沿用，不因切换阶段、文档或技能重复请示。
+- 精确的低风险 Tiny/Bounded 请求即本次明确意图。
+- 以下不构成充分授权：范围未定时的“直接做吧”；改变产品行为时的“你看着办”；未说明数据语义和影响时的“随便加个字段”；把旧方案批准套用到扩大后的新方案。
+- 普通 Git 操作（Commit / Push / PR）的授权边界见 [Lightweight Git Workflow](execution.md#lightweight-git-workflow)，与正式发布授权独立。
+
+## 需求变更流程
+
+发现实现需改变已确认产品行为或验收时：
+
+1. 暂停受影响部分的实现（无关部分不受影响）。
+2. 提交简明变更提案，包含：**当前需求与问题**、**证据与影响范围**、**备选方案与推荐**、**恢复/回退方式**、**待人类确认项**。
+3. 未获确认前不得将其写入有效 PRD、执行迁移或作为既成行为发布。
+4. 获批后更新有效 PRD、受影响设计与计划，按 [回退矩阵](routing.md#回退矩阵) 继续。
+
+## 分级 Schema / Migration Gate
+
+按是否存在存量/生产数据分级处理，避免本地原型承受重型迁移仪式：
+
+### 1. 无存量数据 / 本地原型
+
+适用于尚无生产或重要存量数据的原型、空库初始建表或纯本地开发调整：
+
+- 简明说明表/字段的业务语义、类型/可空/默认值及受影响读写路径，获确认后直接实现并验证。
+
+### 2. 有存量数据 / 生产环境
+
+适用于已有真实用户数据、共享环境或不可逆数据结构变更（含删表/删列、改约束、数据回填、大表加索引）：
+
+1. **调查现状**：表结构、数据量/质量、读写路径与下游依赖。
+2. **待批方案**：说明业务语义、模型/约束/索引、迁移顺序与锁影响、兼容窗口、权限与隐私、备份与可验证回滚/前滚方案。
+3. **人类明示批准**：展示上述影响与恢复后取得明确确认。
+4. **可逆迁移实现**：编写并检查迁移脚本。
+5. **隔离验证**：在隔离环境验证正向迁移、读写路径及适用回滚。
 
 ## Architecture Gate
 
-只有会锁定长期方向或跨外部边界的 Architecture 选择需要 Human Gate，例如：公共协议、核心数据模型、部署拓扑、跨平台兼容、重要供应商依赖。
-
-普通模块拆分和内部实现路径无需频繁询问。若确需 Gate，基于已冻结范围比较实质技术方案，再记录必要 DEC；不默认调用面向需求访谈的 `superpowers:brainstorming`。方案评审时可借助多维审查透镜：CEO 减法（砍过度设计）、设计审美（防 AI Slop 塑料感）及工程复杂度（或调用 `gstack:autoplan` 统一走查）。
+仅在锁定长期方向或跨外部边界时触发（公共协议、核心数据模型、部署拓扑、跨平台兼容、重要供应商依赖）。基于已冻结范围比较实质备选方案及代价，必要时记录 `DECISION.md`；无实质备选时说明复用现状的理由，不编造陪跑方案。
 
 ## Security / Permission Gate
 
-UI 改动不能代表授权正确。改变匿名访问、AuthN/AuthZ、Secret、敏感日志、用户输入、公开 endpoint 或数据暴露时：
+前端/UI 隐藏不能替代后端执行层鉴权。改动匿名访问、认证/授权、Secret、敏感日志、外部输入、公开接口或数据暴露时：
 
-- 调查真实执行层的权限检查。
-- 遵循 STRIDE 威胁建模与 OWASP 安全准则（可用时调用 `gstack:cso` 执行结构化威胁分析）。
-- 说明角色、资源、操作和失败行为。
-- 评估数据泄露、绕过和审计。
-- 得到明确产品/安全决定后再实现。
+1. 调查真实执行层的权限校验逻辑。
+2. 明确角色、资源、操作及拒绝时的行为。
+3. 排查越权绕过、注入/边界校验与敏感信息泄露风险。
+4. 涉及改变产品安全承诺或访问边界时取得确认后再实现。
 
-## External Service Gate
+## External Service & Irreversible Action Gate
 
-新付费服务、Secret、网络数据传输或供应商锁定需要说明：成本、数据流、隐私/合规、失败模式、退出方案、替代方案和 Release 影响。试用 key 不构成接入授权。
+引入新付费服务、凭据、跨网数据传输或供应商锁定时，说明成本、数据流、隐私/合规、失败降级与退出方案后再接入；试用 Key 不等于接入授权。破坏性或不可逆操作须针对明确目标取得单独确认。
 
-## 七阶段核心门禁一览
+## 正式 Release 阶段检查点
 
-下表约束完整 Release 的阶段推进；Tiny/Bounded 仍按入口的任务路径执行，实际风险 Gate 不豁免。
+以下检查点约束 Complex / Release；Tiny 与 Bounded 按路径轻量化执行，但上述实际风险 Gate 不豁免：
 
-| 阶段 | 守门门禁 (Gate) | 判定依据 | 未通过时的阻断行为 |
-|---|---|---|---|
-| **1. Thinking** | **Requirement Freeze Gate** | 范围明确、AC 可测；首轮需求探索不写工程文件 | 保持 `WAITING_HUMAN`，严禁建立 PRD/PLAN 或写代码 |
-| **2. Planning** | **Design & Plan Gate** | 必要方案决定完成、Test Seams 明确、任务依赖就绪 | 保持 `DRAFT`，严禁派发任务进入 Building |
-| **3. Building** | **Task Verification Gate** | 行为改动遵循测试闭环，无行为编辑完成适用检查；diff 无越界 | 未验证实现记为 `IMPLEMENTED_UNVERIFIED`；连续 3 次同类失败熔断 |
-| **4. Review** | **Release Review Gate** | 适用规格与 diff 已审查，无阻断项和未批准的范围变化 | 严禁进入 Testing，直接打回 Building 修复 |
-| **5. Testing** | **Release Verification Gate** | 所有适用 REQ/AC 达到 `VERIFIED`，所需运行证据对应当前输入与环境 | 严禁进入 `READY_TO_SHIP`，记录 Bug 回退修复 |
-| **6. Shipping** | **Human Shipping Gate** | Release 就绪，人类针对明确发布 target 做出授权 | 严禁执行未经授权的 publish / deploy / release；普通 Git 另走轻量流程 |
-| **7. Reflecting** | **Continuous Learning Gate** | 必要过程结论已记录，有重复且有效的经验时更新实际项目规则入口 | 严禁篡改已封存历史或污染下版 Frozen Scope |
+| 阶段 | 检查点 | 未通过时的处理 |
+|---|---|---|
+| **1. Thinking** | 需求范围明确、AC 可测、无阻塞待决问题 | 保持 `WAITING_HUMAN`，不建工程文档或写代码 |
+| **2. Planning** | 关键方案与风险决定已批、任务与验证路径清晰 | 暂不进入 Building |
+| **3. Building** | 改动无越界、行为改动有回归验证、未触发熔断 | 未验证记 `IMPLEMENTED_UNVERIFIED`；3 次同类失败熔断 |
+| **4. Review** | 受影响 diff 与规格已审，无阻断缺陷 | 打回 Building 修复；产品偏差回 Thinking |
+| **5. Testing** | 适用 AC 具备对应当前代码与环境的真实证据 | 记录缺口或 Bug 回退修复，不得标 `READY_TO_SHIP` |
+| **6. Shipping** | 核对验证状态、发布目标与人类明确授权 | 无授权不执行发布；带风险发布按下方规则处理 |
 
-## Verification 与 Shipping 分离
+## 验证状态与发布授权分离
 
-- Verification Gate 只由实际证据决定。
-- Shipping Gate 决定是否执行正式 publish/deploy/release；普通 commit/push/PR 的操作授权独立判断。
-
-人类风险接受不能把 `UNVERIFIED` 改成 `VERIFIED`，也不能让缺少 REQ/AC evidence 的 Release 成为 `READY_TO_SHIP`。
-
-V0.3 严格延续两权分立，不支持 emergency release 旁路：
-
-- `publish/deploy/release` 的必要前置条件是 Workflow State 已为 `READY_TO_SHIP`，之后仍需对精确 target 获得 Shipping Authorization。
-- 普通 commit/push/PR 可按 Lightweight Git Workflow 的已有明确授权执行，无须完整 Release Verification；保留原 Current Stage、Workflow State 与真实 Verification Status，不得因 Git 成功声称已验证、可发布或 Release 完成。
-- 人类若要求发布未验证版本，拒绝执行该发布动作，记录缺口与后果；不得用“已接受风险”绕开生命周期状态。
+- `Verification Status` **永远只由实际运行证据决定**；人类授权或风险接受绝不能把 `UNVERIFIED` / `PARTIAL` / `FAILED` 改为 `VERIFIED`，也不能使缺失证据的 Release 成为 `READY_TO_SHIP`。
+- **常规发布**：需同时满足 `READY_TO_SHIP` 与针对明确目标的 `Shipping Authorization == APPROVED`。
+- **带风险发布（人类显式承担风险）**：若人类在明确知晓缺失检查、失败项与潜在后果后，仍显式要求发布到指定目标，Agent 须先在记录与汇报中清楚写明：当前真实 `Verification Status`（如 `UNVERIFIED`/`PARTIAL`）、具体未验证缺口与风险、以及人类显式承担风险的授权依据，然后再按精确目标执行，不隐瞒风险，也不越权扩大发布范围。

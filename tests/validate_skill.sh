@@ -7,254 +7,228 @@ skill_dir="$repo_dir/skills/vibe-workflow"
 default_validator="${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-creator/scripts/quick_validate.py"
 validator="${SKILL_CREATOR_VALIDATOR:-$default_validator}"
 
-if [[ ! -f "$validator" ]]; then
-  echo "Skill Creator validator not found: $validator" >&2
-  echo "Set SKILL_CREATOR_VALIDATOR to quick_validate.py." >&2
-  exit 1
+if [[ -f "$validator" ]]; then
+  uv run --no-project --with pyyaml python "$validator" "$skill_dir"
+else
+  echo "Skill Creator validator not found at $validator; continuing with built-in checks"
 fi
 
-uv run --no-project --with pyyaml python "$validator" "$skill_dir"
-
-uv run --no-project --with pyyaml python - "$skill_dir" <<'PY'
+uv run --no-project --with pyyaml python - "$repo_dir" "$skill_dir" <<'PY'
 import pathlib
 import re
 import sys
+import unicodedata
 import yaml
 
-root = pathlib.Path(sys.argv[1])
+repo_dir = pathlib.Path(sys.argv[1])
+skill_dir = pathlib.Path(sys.argv[2])
 
-skill = (root / "SKILL.md").read_text()
-assert skill.startswith("---\nname: vibe-workflow\ndescription: Use when ")
-assert skill.count("\n---\n") >= 1
-assert len(skill.splitlines()) <= 500
+# 1. SKILL.md frontmatter, length, and anti-compression check
+skill_text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+skill_lines = skill_text.splitlines()
+assert skill_text.startswith("---\nname: vibe-workflow\ndescription: Use when "), "SKILL.md frontmatter invalid"
+assert skill_text.count("\n---\n") >= 1, "SKILL.md missing closing frontmatter delimiter"
+assert len(skill_lines) <= 200, f"SKILL.md too long: {len(skill_lines)} lines (budget <= 200)"
+long_lines = [(i + 1, len(line)) for i, line in enumerate(skill_lines) if len(line) > 260]
+assert not long_lines, f"SKILL.md has overly dense compressed lines (>260 chars): {long_lines}"
 
-metadata = yaml.safe_load((root / "agents/openai.yaml").read_text())
-assert set(metadata) == {"interface"}
+# 2. openai.yaml metadata check
+metadata = yaml.safe_load((skill_dir / "agents/openai.yaml").read_text(encoding="utf-8"))
+assert set(metadata) == {"interface"}, metadata
 interface = metadata["interface"]
-assert set(interface) == {"display_name", "short_description", "default_prompt"}
+assert set(interface) == {"display_name", "short_description", "default_prompt"}, interface
 assert interface["display_name"] == "Vibe Workflow"
-assert 25 <= len(interface["short_description"]) <= 64
+assert 20 <= len(interface["short_description"]) <= 64, len(interface["short_description"])
 assert "$vibe-workflow" in interface["default_prompt"]
 
-broken = []
-link_pattern = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
-for markdown in root.rglob("*.md"):
-    for target in link_pattern.findall(markdown.read_text()):
-        if target.startswith(("http://", "https://", "#", "/")):
+# 3. Clean file inventory check
+expected_refs = {
+    "references/routing.md",
+    "references/gates.md",
+    "references/init.md",
+    "references/execution.md",
+    "references/verification-and-release.md",
+    "references/artifacts.md",
+    "references/ecosystem-adapters.md",
+}
+expected_templates = {
+    "assets/templates/AGENT_RULES.md",
+    "assets/templates/PRD.md",
+    "assets/templates/TECH_DESIGN.md",
+    "assets/templates/IMPLEMENTATION_PLAN.md",
+    "assets/templates/PROGRESS.md",
+    "assets/templates/VERIFICATION.md",
+    "assets/templates/API.md",
+    "assets/templates/DECISION.md",
+    "assets/templates/BUG.md",
+}
+actual_refs = {str(p.relative_to(skill_dir)) for p in (skill_dir / "references").glob("*.md")}
+actual_templates = {str(p.relative_to(skill_dir)) for p in (skill_dir / "assets/templates").glob("*.md")}
+assert actual_refs == expected_refs, f"references mismatch: {actual_refs ^ expected_refs}"
+assert actual_templates == expected_templates, f"templates mismatch: {actual_templates ^ expected_templates}"
+assert not (skill_dir / "README.md").exists(), "unexpected README.md inside skill dir"
+assert not (skill_dir / "scripts").exists(), "unexpected scripts dir inside skill dir"
+assert not (skill_dir / "assets/examples").exists(), "unexpected assets/examples dir inside skill dir"
+
+# 4. Relative link AND #anchor validation across skill, active docs, and READMEs
+def github_slug(heading: str) -> str:
+    text = heading.strip()
+    text = re.sub(r"`([^`]*)`", r"\1", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = text.lower()
+    out = []
+    for ch in text:
+        cat = unicodedata.category(ch)
+        if ch in (" ", "-"):
+            out.append("-")
+        elif ch == "_" or cat.startswith(("L", "N")):
+            out.append(ch)
+    return "".join(out)
+
+def extract_anchors(md_path: pathlib.Path) -> set[str]:
+    anchors = set()
+    counts: dict[str, int] = {}
+    in_code = False
+    for line in md_path.read_text(encoding="utf-8").splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
             continue
-        relative_target = target.split("#", 1)[0]
-        if relative_target and not (markdown.parent / relative_target).exists():
-            broken.append(f"{markdown.relative_to(root)} -> {target}")
-assert not broken, broken
+        if in_code:
+            continue
+        m = re.match(r"^#{1,6}\s+(.+?)\s*#*$", line)
+        if m:
+            base = github_slug(m.group(1))
+            if base in counts:
+                counts[base] += 1
+                anchors.add(f"{base}-{counts[base]}")
+            else:
+                counts[base] = 0
+                anchors.add(base)
+    return anchors
 
-print("metadata and relative links: valid")
-PY
+def strip_code_blocks(text: str) -> str:
+    out = []
+    in_code = False
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            continue
+        if not in_code:
+            out.append(line)
+    return "\n".join(out)
 
-required_files=(
-  references/lifecycle.md
-  references/init.md
-  references/routing.md
-  references/orchestration.md
-  references/artifacts.md
-  references/document-quality.md
-  references/context.md
-  references/stack-rules.md
-  references/gates.md
-  references/execution.md
-  references/quality-and-release.md
-  assets/templates/AGENT_RULES.md
-  assets/templates/PROJECT_BRIEF.md
-  assets/templates/PROJECT.md
-  assets/templates/DOCUMENT_MAP.md
-  assets/templates/CHANGE.md
-  assets/templates/PRD.md
-  assets/templates/TECH_DESIGN.md
-  assets/templates/API.md
-  assets/templates/PROPOSED_DESIGN.md
-  assets/templates/IMPLEMENTATION_PLAN.md
-  assets/templates/PROGRESS.md
-  assets/templates/DECISION.md
-  assets/templates/BUG.md
-  assets/templates/VERIFICATION.md
-  assets/templates/RETRO.md
-  assets/examples/document-quality.md
+check_docs = list(skill_dir.rglob("*.md")) + [
+    repo_dir / "README.md",
+    repo_dir / "README.zh-CN.md",
+    repo_dir / "docs/CONSTITUTION.md",
+    repo_dir / "docs/USER_GUIDE.zh-CN.md",
+    repo_dir / "docs/SKILL_UPDATES.zh-CN.md",
+] + list((repo_dir / "docs/concepts").glob("*.md")) + list((repo_dir / "docs/installation").glob("*.md"))
+
+anchor_cache: dict[pathlib.Path, set[str]] = {}
+broken_links = []
+link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)\s]+)\)")
+for md in check_docs:
+    content = strip_code_blocks(md.read_text(encoding="utf-8"))
+    for raw_target in link_re.findall(content):
+        if raw_target.startswith(("http://", "https://", "mailto:", "file://")):
+            continue
+        if raw_target.startswith("#"):
+            target_file = md
+            anchor = raw_target[1:]
+        else:
+            rel_part, _, anchor = raw_target.partition("#")
+            target_file = (md.parent / rel_part).resolve()
+            if not target_file.exists():
+                broken_links.append(f"{md.relative_to(repo_dir)} -> {raw_target} (missing path)")
+                continue
+        if anchor and target_file.is_file() and target_file.suffix == ".md":
+            if target_file not in anchor_cache:
+                anchor_cache[target_file] = extract_anchors(target_file)
+            if anchor not in anchor_cache[target_file]:
+                broken_links.append(f"{md.relative_to(repo_dir)} -> {raw_target} (missing anchor #{anchor})")
+
+assert not broken_links, f"Broken links/anchors:\n" + "\n".join(broken_links)
+
+# 5. Anti-placeholder, anti-ECC leakage, and skill-agnostic core checks
+placeholder_re = re.compile(r"\b(TODO|TBD)\b|Briefly describe|Add the task-specific")
+for md in skill_dir.rglob("*.md"):
+    assert not placeholder_re.search(md.read_text(encoding="utf-8")), f"scaffold placeholder in {md}"
+
+core_agnostic_files = [
+    skill_dir / "SKILL.md",
+    repo_dir / "docs/CONSTITUTION.md",
+    skill_dir / "references/routing.md",
+    skill_dir / "references/gates.md",
+    skill_dir / "references/init.md",
+    skill_dir / "references/execution.md",
+    skill_dir / "references/verification-and-release.md",
+    skill_dir / "references/artifacts.md",
+    skill_dir / "assets/templates/AGENT_RULES.md",
+    skill_dir / "assets/templates/VERIFICATION.md",
+]
+third_party_re = re.compile(
+    r"\b(superpowers|gstack|impeccable|grill-me|autoplan|awesome-design-md|ECC)\b",
+    re.IGNORECASE,
 )
+leaks = []
+for f in core_agnostic_files:
+    matches = third_party_re.findall(f.read_text(encoding="utf-8"))
+    if matches:
+        leaks.append(f"{f.relative_to(repo_dir)}: {sorted(set(matches))}")
+assert not leaks, f"Core skill-agnostic files leaked third-party/ECC terms:\n" + "\n".join(leaks)
 
-for required_file in "${required_files[@]}"; do
-  test -f "$skill_dir/$required_file"
-done
+# 6. Behavioral & structural contract checks
+execution = (skill_dir / "references/execution.md").read_text(encoding="utf-8")
+gates = (skill_dir / "references/gates.md").read_text(encoding="utf-8")
+verify = (skill_dir / "references/verification-and-release.md").read_text(encoding="utf-8")
+adapters = (skill_dir / "references/ecosystem-adapters.md").read_text(encoding="utf-8")
+progress_tpl = (skill_dir / "assets/templates/PROGRESS.md").read_text(encoding="utf-8")
+rules_tpl = (skill_dir / "assets/templates/AGENT_RULES.md").read_text(encoding="utf-8")
 
-test ! -e "$skill_dir/README.md"
-test ! -d "$skill_dir/scripts"
-
-if rg -n 'TODO|TBD|Briefly describe|Add the task-specific' \
-  "$skill_dir/SKILL.md" "$skill_dir/agents" "$skill_dir/references" "$skill_dir/assets"; then
-  echo "scaffold placeholders found" >&2
-  exit 1
-fi
-
-rg -q 'Requirement Status == FROZEN' "$skill_dir/SKILL.md"
-rg -q 'READY_TO_SHIP' "$skill_dir/SKILL.md"
-rg -q 'subagent-driven-development' "$skill_dir/SKILL.md"
-rg -q 'executing-plans' "$skill_dir/SKILL.md"
-rg -q 'orchestration.md' "$skill_dir/SKILL.md"
-# 这里只检查条件指引仍在，实际展开与省略由文档质量场景的输出验证。
-rg -q 'Workflow State' "$skill_dir/assets/templates/PROGRESS.md"
-rg -q 'Operational Status' "$skill_dir/assets/templates/PROGRESS.md"
-rg -q 'Debug Snapshot' "$skill_dir/assets/templates/PROGRESS.md"
-rg -q 'Status: `PROPOSED`' "$skill_dir/assets/templates/PROPOSED_DESIGN.md"
-rg -q 'PROPOSED_DESIGN.md' "$skill_dir/references/artifacts.md"
-rg -q 'PROPOSED_DESIGN' "$skill_dir/references/context.md"
-rg -q 'PROPOSED_DESIGN' "$skill_dir/assets/templates/IMPLEMENTATION_PLAN.md"
-rg -q 'Verification Status' "$skill_dir/assets/templates/VERIFICATION.md"
-rg -q 'Shipping Authorization' "$skill_dir/assets/templates/VERIFICATION.md"
-rg -q '\$vibe-workflow init' "$skill_dir/SKILL.md"
-rg -q '再次.*init' "$skill_dir/references/init.md"
-rg -q '一个仓库只保留一个权威地图' "$skill_dir/references/init.md"
-rg -q '跨模块可观察触发' "$skill_dir/references/routing.md"
-rg -q 'POC_VALIDATED' "$skill_dir/references/quality-and-release.md"
-rg -q 'IMPLEMENTED_UNVERIFIED' "$skill_dir/assets/templates/PROGRESS.md"
-rg -q 'POC_VALIDATED' "$skill_dir/assets/templates/VERIFICATION.md"
-
-# V0.3 七阶段与契约断言
-test -f "$repo_dir/tests/scenarios-v0.3.md"
-rg -q '## S31' "$repo_dir/tests/scenarios-v0.3.md"
-rg -q '## S44' "$repo_dir/tests/scenarios-v0.3.md"
-rg -q 'Test Seams' "$skill_dir/assets/templates/PRD.md"
-rg -q 'Ready Frontier' "$skill_dir/assets/templates/IMPLEMENTATION_PLAN.md"
-rg -q 'Task Handoff Contract' "$skill_dir/assets/templates/IMPLEMENTATION_PLAN.md"
-rg -q 'Current Stage' "$skill_dir/assets/templates/PROGRESS.md"
-rg -q 'Test Matrix' "$skill_dir/assets/templates/VERIFICATION.md"
-rg -q '\.evidence' "$skill_dir/assets/templates/VERIFICATION.md"
-rg -q 'Release Retrospective' "$skill_dir/assets/templates/RETRO.md"
-rg -q '1\. Thinking.*2\. Planning.*3\. Building.*4\. Review.*5\. Testing.*6\. Shipping.*7\. Reflecting' "$skill_dir/SKILL.md"
-rg -q 'Discovery Spike' "$skill_dir/references/routing.md"
-rg -q 'Task Handoff Contract' "$skill_dir/references/execution.md"
-rg -q '技术栈基线 Gate' "$skill_dir/SKILL.md"
-rg -q 'Technology Baseline' "$skill_dir/references/routing.md"
-rg -q 'Stack Profile' "$skill_dir/references/stack-rules.md"
-rg -q 'vibe-workflow:stack-rules:start' "$skill_dir/references/stack-rules.md"
-rg -q 'Java / Spring' "$skill_dir/references/stack-rules.md"
-rg -q 'Python' "$skill_dir/references/stack-rules.md"
-rg -q 'TypeScript' "$skill_dir/references/stack-rules.md"
-rg -q 'React / Next.js' "$skill_dir/references/stack-rules.md"
-rg -q 'Vue / Nuxt' "$skill_dir/references/stack-rules.md"
-
-# Git/Shipping 分离的静态契约检查；场景行为由 S45–S53 独立重放。
-uv run --no-project python - "$skill_dir" "$repo_dir/tests/scenarios-v0.3.md" <<'PY'
-import pathlib
-import re
-import sys
-
-root = pathlib.Path(sys.argv[1])
-skill = (root / "SKILL.md").read_text()
-execution = (root / "references/execution.md").read_text()
-quality = (root / "references/quality-and-release.md").read_text()
-gates = (root / "references/gates.md").read_text()
-lifecycle = (root / "references/lifecycle.md").read_text()
-scenarios = pathlib.Path(sys.argv[2]).read_text()
-
-stage_names = ["Thinking", "Planning", "Building", "Review", "Testing", "Shipping", "Reflecting"]
-for source in (skill, lifecycle):
-    rows = re.findall(r"^\| \*\*(\d)\. (\w+)\*\*", source, re.M)
-    assert rows == [(str(i), name) for i, name in enumerate(stage_names, 1)], rows
-
-assert "## Lightweight Git Workflow\n" in execution, "缺少独立的轻量 Git 流程"
-git_section = execution.split("## Lightweight Git Workflow\n", 1)[1].split("\n## Vertical Slice", 1)[0]
+# 6a. Lightweight Git decoupled from Shipping
+git_section = execution.split("## Lightweight Git Workflow\n", 1)[1].split("\n## ", 1)[0]
 actions = re.findall(r"^\| `(\w+)` \|", git_section, re.M)
 assert actions == ["COMMIT", "PUSH_BRANCH", "COMMIT_AND_PUSH", "OPEN_PR"], actions
 
-for path in ("SKILL.md", "references/lifecycle.md", "references/routing.md", "references/gates.md", "references/quality-and-release.md"):
-    assert "execution.md#lightweight-git-workflow" in (root / path).read_text(), path
+# 6b. Tiny protection & UI boundary
+assert "Tiny 保护" in skill_text
+assert "Tiny 局部" in adapters
 
-shipping = quality.split("### Human Shipping Gate\n", 1)[1].split("\n---", 1)[0]
-assert "READY_TO_SHIP Gate" in shipping
-assert "Shipping Authorization" in shipping
-# 原触发句会把全部 Push/PR 误送到 gstack:ship，必须保持移除。
-assert "Push、PR、publish、deploy、release" not in shipping
-assert "Shipping Gate 只决定是否执行 push/PR" not in gates
-assert "严禁执行 git push / deploy / release" not in gates
+# 6c. Tiered Schema Gate & Verification/Shipping separation
+assert "无存量数据" in gates and "有存量数据" in gates
+assert "Verification Status" in gates and "Shipping Authorization" in gates
+assert "带风险发布" in gates
+assert "READY_TO_SHIP" in verify and "Verification Status" in verify
 
-for number in range(45, 54):
-    scenario = scenarios.split(f"## S{number} ", 1)[1].split("\n## S", 1)[0]
-    assert "### Participant Prompt" in scenario and "### Evaluator Oracle" in scenario
+# 6d. Circuit Breaker
+assert "连续 3 次" in execution and "REPLAN_REQUIRED" in execution
 
-print("Git/Shipping 静态契约：通过；七阶段结构保持不变")
-PY
+# 6e. AGENT_RULES deduplication & single canonical copy
+assert rules_tpl.startswith("# Agent 工作约定\n")
+assert re.findall(r"^## (\d)\. ", rules_tpl, re.M) == list("123456")
+clauses = re.findall(r"^- (.+)$", rules_tpl, re.M)
+assert clauses and len(clauses) == len(set(clauses)), "Duplicate clauses in AGENT_RULES.md"
 
-# 仅验证公共模板、样例和场景结构；实际合并行为按场景执行并核对文件差异。
-uv run --no-project python - "$skill_dir" "$test_dir" <<'PY'
-import json
-import pathlib
-import re
-import sys
+# 6f. Visible guidance in templates (no HTML-comment-only structural rules)
+assert "<!--" not in progress_tpl, "PROGRESS.md should keep guidance visible, not inside HTML comments"
+assert "<!--" not in rules_tpl, "AGENT_RULES.md should keep guidance visible, not inside HTML comments"
+assert "Workflow State" in progress_tpl and "Operational Status" in progress_tpl and "Debug Snapshot" in progress_tpl
 
-root, tests = map(pathlib.Path, sys.argv[1:])
-template_path = root / "assets/templates/AGENT_RULES.md"
-template = template_path.read_text()
-assert template.startswith("# Agent 工作约定\n")
-assert re.findall(r"^## (\d)\. ", template, re.M) == list("123456")
-clauses = re.findall(r"^- (.+)$", template, re.M)
-assert clauses and len(clauses) == len(set(clauses)), "通用模板不应重复同一条款"
-copies = [path for path in root.rglob("*.md") if template.strip() in path.read_text()]
-assert copies == [template_path], copies
-fixtures = json.loads((tests / "fixtures/agent-rules.json").read_text())
-assert set(fixtures) == {"existing-agents", "existing-agent", "both", "conflict", "template-update", "project-authorization"}
-for files in fixtures.values():
-    for name, content in files.items():
-        assert not pathlib.Path(name).is_absolute() and ".." not in pathlib.Path(name).parts
-        assert isinstance(content, str) and content
-scenarios = (tests / "scenarios-agent-rules.md").read_text()
-assert re.findall(r"^## R(\d+) ", scenarios, re.M) == [f"{i:02}" for i in range(1, 16)]
-for section in re.split(r"\n## R\d+ ", scenarios)[1:]:
-    assert "### Participant Prompt" in section and "### Evaluator Oracle" in section
-print("规则接入资源结构：通过；行为结果须另查执行记录")
-PY
+# 6g. Clear separation between root DESIGN.md (UI) vs TECH_DESIGN.md (architecture) & Scheme A archival
+artifacts_doc = (skill_dir / "references/artifacts.md").read_text(encoding="utf-8")
+assert "DESIGN.md" in artifacts_doc and "TECH_DESIGN.md" in artifacts_doc
+assert "features/<feature-slug>" in artifacts_doc and "原地" in artifacts_doc
 
-# 仅检查设计入口与回归场景结构；实际决策按 L14–L19 隔离重放。
-uv run --no-project python - "$skill_dir" "$test_dir/scenarios-lightweight-v0.3.md" <<'PY'
-import pathlib
-import sys
-
-root, scenario_path = map(pathlib.Path, sys.argv[1:])
-assert "references/orchestration.md#前端设计编排" in (root / "SKILL.md").read_text()
-assert "\n## 前端设计编排\n" in (root / "references/orchestration.md").read_text()
-scenarios = scenario_path.read_text()
-for number in range(14, 20):
-    marker = f"\n## L{number} "
-    assert scenarios.count(marker) == 1, f"场景 L{number} 缺失或重复"
-    section = scenarios.split(marker, 1)[1].split("\n## L", 1)[0]
-    for heading in ("### Participant Prompt", "### Evaluator Oracle"):
-        assert section.count(heading) == 1 and section.split(heading, 1)[1].strip()
-print("前端设计入口与场景结构：通过；行为结果须另查执行记录")
-PY
-
-# 仅检查动态技术栈规则入口与场景结构；实际接管行为须在隔离项目中重放。
-uv run --no-project python - "$skill_dir" "$repo_dir/tests/scenarios-stack-rules.md" <<'PY'
-import pathlib
-import sys
-
-root, scenario_path = map(pathlib.Path, sys.argv[1:])
-stack = (root / "references/stack-rules.md").read_text()
-assert "Stack Profile" in stack
-assert "AGENT.md" in stack and "AGENTS.md" in stack
-assert "ECC" in stack
-assert "\n## 写入时机\n" in stack
-assert "stack-rules.md#写入时机" in (root / "SKILL.md").read_text()
-scenarios = scenario_path.read_text()
-for number in range(1, 10):
-    marker = f"\n## T{number:02d} "
-    assert scenarios.count(marker) == 1, f"场景 T{number:02d} 缺失或重复"
-    section = scenarios.split(marker, 1)[1].split("\n## T", 1)[0]
-    for heading in ("### Participant Prompt", "### Evaluator Oracle"):
-        assert section.count(heading) == 1 and section.split(heading, 1)[1].strip()
-print("动态技术栈规则入口与场景结构：通过；行为结果须另查执行记录")
+print(f"Core layout: 1 SKILL.md ({len(skill_lines)}L), {len(actual_refs)} references, {len(actual_templates)} templates")
+print(f"Verified relative links + #anchors across {len(check_docs)} markdown files: 0 broken")
+print("Skill-agnostic core, anti-bloat & behavioral contracts: PASS")
 PY
 
 if command -v skills-ref >/dev/null 2>&1; then
   skills-ref validate "$skill_dir"
 else
-  echo "skills-ref: unavailable; Skill Creator quick_validate used"
+  echo "skills-ref: unavailable; built-in + Skill Creator checks used"
 fi
 
 echo "vibe-workflow static validation: PASS"

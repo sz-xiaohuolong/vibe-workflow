@@ -1,49 +1,28 @@
-# DEC-<ID> — <决策标题>
+# 决策记录 DEC-<ID> — <决策标题>
 
-- Status: `PROPOSED`
-- Date: `<日期>`
-- Related Release: `<Release ID>`
-- Related REQ/AC: `未关联`
-- Decision Owner: `未确认`
+> 填写说明：仅在存在实质备选方案、锁定长期架构/外部契约或需追溯人类批准依据时创建；普通内部实现直接记在设计或提交说明中。未获确认前本文件仅为提案，不是实施授权或现状。成稿后删除本提示与占位符。
 
-## Context and Current Requirement
+- **状态**：`PROPOSED`（`PROPOSED | APPROVED | REJECTED | SUPERSEDED`）
+- **日期**：YYYY-MM-DD
+- **关联范围 / REQ**：<Release ID 或 REQ/AC>
+- **决策确认者**：<待确认或实际确认者>
 
-待确认：当前需求、现有事实和触发决策的问题。
+## 1. 背景与待决问题
 
-## Evidence
+<简述当前事实、约束以及触发该决策的核心问题，附相关代码或文档证据。>
 
-- 未收集
+## 2. 备选方案与取舍
 
-## Options and Trade-offs
+| 方案 | 核心做法 | 主要收益 | 代价、风险与恢复难度 |
+|---|---|---|---|
+| 方案 A：<名称> | <做法> | <收益> | <维护、兼容、迁移或回退代价> |
+| 方案 B：<名称> | <做法> | <收益> | <代价> |
 
-### Option A — <名称>
+## 3. 推荐方案与理由
 
-- Benefits: `待确认`
-- Costs/Risks: `待确认`
-- Compatibility/Recovery: `待确认`
+<明确推荐项、核心理由及成立前提。>
 
-### Option B — <名称>
+## 4. 人类决定与后续影响
 
-- Benefits: `待确认`
-- Costs/Risks: `待确认`
-- Compatibility/Recovery: `待确认`
-
-## Recommendation
-
-待确认：推荐项、理由和适用前提。
-
-## Human Decision
-
-- Decision: `PENDING`
-- Approved Option: `未确认`
-- Approved By/At: `未确认`
-- Rejected Alternatives: `未确认`
-
-## Impact and Follow-up
-
-- PRD: `待确认`
-- TECH_DESIGN: `待确认`
-- PLAN/Tasks: `待确认`
-- Migration/Recovery: `待确认`
-
-未获得明确决定前，本文件是 proposal，不是实施授权或当前架构事实。
+- **最终决定**：`PENDING`（获批后填选定方案、时间与否决理由）
+- **受影响文档与范围**：<需同步更新的 PRD / TECH_DESIGN / PLAN / 迁移与恢复说明>

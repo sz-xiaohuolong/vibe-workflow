@@ -2,17 +2,12 @@
 
 ## Global Installation
 
-Antigravity and Gemini CLI load customizations from `~/.gemini/config/skills/`:
-
-```bash
-mkdir -p ~/.gemini/config/skills
-cp -R skills/vibe-workflow ~/.gemini/config/skills/
-```
-
-Or using the repo installer:
+Install to `~/.gemini/config/skills/` or the shared `~/.agents/skills/` directory using the repo installer:
 
 ```bash
 ./install.sh gemini
+# or for the shared cross-agent directory (~/.agents/skills/vibe-workflow):
+./install.sh agents
 ```
 
 ## Project Workspace Installation
@@ -20,8 +15,8 @@ Or using the repo installer:
 To enable Vibe Workflow for a specific project workspace:
 
 ```bash
-mkdir -p .agents/skills
-cp -R skills/vibe-workflow .agents/skills/
+./install.sh project
+# Installs to ./.agents/skills/vibe-workflow
 ```
 
-The agent will discover `vibe-workflow` hierarchically from the current working directory to the Git root.
+The agent discovers `vibe-workflow` hierarchically from the current working directory to the Git root.

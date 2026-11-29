@@ -1,27 +1,18 @@
-# Context Governor & Attention Shield
+# Context Governor
 
-> How Vibe Workflow eliminates hallucination, prevents token bloat, and guarantees cross-session continuity.
+> Load only the minimal verified facts needed for the current task. Canonical rules live in [routing.md](../../skills/vibe-workflow/references/routing.md#最小上下文原则context-governor).
 
 ---
 
 ## 1. Minimal Sufficient Context
 
-The Context Governor enforces the principle that **more context does not equal better results**. Injecting outdated decisions, dead branches, or verbose historical releases degrades LLM reasoning.
+**More context does not equal better output.** Mixing archived releases, rejected proposals, and massive git logs into the active window degrades reasoning and inflates token cost.
 
-### The Three Context Packs
+- **Tiny & Lightweight Git**: Load only applicable repository rules (`AGENT.md`/`AGENTS.md`), directly affected files, and immediate status—never traverse project docs.
+- **Initial Takeover (`init`) / Complex Task**: Load applicable rules, README, dependency manifests & build/test commands, existing doc index, and current working tree state.
+- **Cross-Session Resume**: Load `AGENT.md`/`AGENTS.md` → doc index → `PROGRESS.md` → only the relevant PRD/Design/Plan sections and affected code, then verify status against Git and real test results.
 
-1. **Bootstrap Pack (Initial Repo Takeover)**:
-   - 读取：按[统一入口定位](../../skills/vibe-workflow/references/init.md#规则入口定位)找到的 `AGENT.md` 或 `AGENTS.md`、宿主适用规则、README、构建/测试入口与已有唯一文档地图。文件名兼容不保证宿主自动加载，必要时显式读取。
-   - Purpose: Maps the engineering landscape without reading full source code into memory.
+## 2. Default Exclusions & Refresh Triggers
 
-2. **Resume Pack (Cross-Session Rehydration)**:
-   - 读取：同一实际规则入口、唯一文档地图、真实进度路径与当前任务相关范围、设计、代码和证据；Tiny 与普通 Git 不遍历全部 Release 文档。
-   - Action: Audits git log and test suite to verify whether repository facts match the last logged state in `PROGRESS.md`. Discrepancies are reported before work begins.
-
-3. **Task Context Pack (Single Task Execution)**:
-   - Reads strictly:
-     - `PRD.md` 中与当前任务相关的 REQ / AC；旧项目按唯一文档地图沿用 `SPEC.md` 等等价入口
-     - Relevant section of approved `PROPOSED_DESIGN.md` (if applicable)
-     - Assigned task block from `IMPLEMENTATION_PLAN.md`
-     - Directly affected source files and unit tests
-   - **Explicitly Excluded**: Full git log history, previous release directories, unrelated module tests, and dependency folders.
+- **Excluded by Default**: Archived past releases, unrelated modules/tests, full git history, `node_modules`/build artifacts, and rejected proposals. Pull historical artifacts only by explicit reference when investigating regressions, migrations, or decision rationale.
+- **Refresh Context**: Update `PROGRESS.md` and start a clean context window when switching to a new vertical slice, after an approved requirement change invalidates old assumptions, after a Circuit Breaker trip, or before independent review/verification.

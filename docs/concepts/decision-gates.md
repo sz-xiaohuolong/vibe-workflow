@@ -1,43 +1,46 @@
-# Human Decision Gates & Schema Protocol
+# Human Decision Gates & Tiered Schema Protocol
 
-> The boundary between human authority and agent delegation in Vibe Workflow.
+> The boundary between human authority and agent autonomy in Vibe Workflow. Canonical rules live in [gates.md](../../skills/vibe-workflow/references/gates.md).
 
 ---
 
 ## 1. Product Intent vs. Implementation Detail
 
-### Human Decision Authority (Mandatory Gate)
-- Product scope additions, feature removal, or behavior modifications.
+### Human Decision Authority (Gate Required)
+- Product scope additions, feature removal, or user-visible behavior changes.
 - Public API breaking changes and backward compatibility contracts.
-- Database Schema, DDL, table relationships, migrations, and destructive data backfills.
-- Architecture choices with long-term lock-in (e.g., storage vendor, security protocol).
-- Authentication, authorization, sensitive data logging, or permissions.
-- Introduction of external paid services, secrets, or network perimeter changes.
-- Destructive operations and irreversible side-effects.
-- Deploying, publishing, pushing, or creating release tags.
+- Database Schema, DDL, table relationships, migrations, and data backfills (tiered by data risk below).
+- Long-term architecture lock-in (e.g., storage vendor, deployment topology, cross-platform contracts).
+- Authentication, authorization, sensitive data logging, or permission boundaries.
+- External paid services, secrets, or network data perimeter changes.
+- Destructive operations, irreversible side effects, and formal publish/deploy/release targets.
 
-### Agent Implementation Authority (Delegated by Default)
+> **Lightweight Git Note**: Ordinary `COMMIT`, `PUSH_BRANCH`, `COMMIT_AND_PUSH`, and `OPEN_PR` requests follow [Lightweight Git Workflow](../../skills/vibe-workflow/references/execution.md#lightweight-git-workflow) rather than the formal Shipping Gate, as long as branch/target/diff are unambiguous and no destructive history rewrite or automatic production deploy is triggered.
+
+### Agent Implementation Authority (Autonomous by Default)
 - Private class, function, and variable naming.
-- Helper method extraction and internal module refactoring.
-- Local folder organization and test file organization.
-- Implementing features following existing codebase patterns without changing external commitments.
+- Helper extraction and internal module organization.
+- Test file organization.
+- Local implementation following existing codebase patterns without changing external commitments.
 
 ---
 
-## 2. Database Schema Five-Step Protocol
+## 2. Tiered Database Schema Gate
 
-Any schema change must strictly follow this sequential pipeline:
+Schema changes are scaled to actual data risk:
 
-```text
-1. Investigate (Audit schema, data volume, and dependencies)
-   ↓
-2. Proposal Marked Pending (Detailed proposal with rollback and nullability rules)
-   ↓
-3. Explicit Human Approval (User explicitly confirms proposal and risk assessment)
-   ↓
-4. Migration Implementation (Write reversible migration scripts)
-   ↓
-5. Migration Verification (Execute up/down verification in isolated environment)
-```
+- **No Existing / Production Data (Local Prototype / Empty DB)**: Briefly present table/column business semantics, types/nullability/defaults, and affected read/write paths; proceed after confirmation and verify locally.
+- **Existing / Production Data (Shared or Irreversible Changes)**: Follow the 5-step protocol:
+  1. **Investigate** current schema, data volume/quality, read/write paths, and downstream dependencies.
+  2. **Propose** semantics, constraints/indexes, migration order & lock impact, compatibility window, security, and verifiable rollback/forward-fix plan.
+  3. **Explicit Human Approval** of the presented plan and risk.
+  4. **Implement** reversible migration scripts.
+  5. **Verify** up/down migration and affected queries in an isolated environment.
 
-> **Key Rule**: A product owner stating "just add the column" does NOT constitute approval unless data semantics, migration locks, and rollback paths have been documented and reviewed.
+---
+
+## 3. Decoupled Verification & Shipping
+
+- `Verification Status` (`VERIFIED | PARTIAL | UNVERIFIED | FAILED`) is determined **solely by real execution evidence**.
+- Routine releases require `READY_TO_SHIP` plus explicit `Shipping Authorization` for the target.
+- If a human explicitly accepts risk and authorizes releasing an unverified/partial build to a specific target, the agent records the real `Verification Status`, exact verification gaps, and explicit human risk acceptance before executing—never forging `VERIFIED`.

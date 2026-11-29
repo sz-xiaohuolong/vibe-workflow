@@ -1,30 +1,18 @@
 ---
-description: Lifecycle Orchestrator for long-running software engineering projects.
+description: Universal lightweight software engineering workflow (routing, decision gates, circuit breaker, and fresh evidence).
 globs: *
 alwaysApply: false
 ---
 
-# Vibe Workflow Instructions (Cursor Adapter)
+# Vibe Workflow (Cursor Thin Adapter)
 
-When working on multi-step, multi-session, or multi-release software engineering tasks:
+Scale process rigor to task risk. Full rules and templates live in your installed `vibe-workflow` skill (`.agents/skills/vibe-workflow/SKILL.md` or `~/.agents/skills/vibe-workflow/SKILL.md`).
 
-## Core Principles
-1. **Requirements Freeze**: Do not write implementation code or scaffolds until requirements are frozen and open questions are resolved.
-2. **Repository is Memory**: The repository (code, git, tests, and `docs/vibe/`) is the sole source of truth. Chat context is transient.
-3. **Human Decision Gates**: Stop and get explicit human approval before:
-   - Altering product scope or acceptance criteria
-   - Executing database schema/DDL migrations
-   - Modifying public APIs or breaking compatibility
-   - Altering security, authentication, or sensitive data exposure
-   - Introducing external paid services or credentials
-4. **Circuit Breaker**: After 3 consecutive failures on the same issue or when regressions cascade, STOP PATCHING. Revert to the last known good state, record a debug snapshot, and replan.
-5. **Fresh Evidence Before "Done"**: Never declare a task or release complete without fresh, passing test/build execution evidence.
-
-## Artifact Locations
-- 产品需求文档：`docs/vibe/releases/<release-id>/PRD.md`
-- Proposed Architecture: `docs/vibe/releases/<release-id>/PROPOSED_DESIGN.md`
-- Implementation Plans: `docs/vibe/releases/<release-id>/IMPLEMENTATION_PLAN.md`
-- Living Architecture: `docs/vibe/TECH_DESIGN.md`
-- Progress & State: `docs/vibe/PROGRESS.md`
-
-以上为新建文档的建议位置；旧项目已有 `SPEC.md` 或等价需求入口时继续沿用，不迁移、不复制第二份，`SPECIFIED` 等机器状态不变。写文档时先读取 `skills/vibe-workflow/assets/templates/` 中的对应模板，并按 `references/document-quality.md` 展开适用契约。
+1. **Route Before Acting**:
+   - **Ordinary Git (`commit` / `push` / `open PR`)**: Verify branch, diff, and existing evidence, then execute directly—do not trigger full release workflows or blind test reruns.
+   - **Tiny Edits** (precise, single-point, low-risk, no shared state or risk gates): Read relevant files and project commands → edit → run minimal check → report. Do not create release docs or modify rule files.
+   - **Complex / Release Work**: Clarify scope first (zero engineering files in round-1 clarification), then follow the installed `vibe-workflow` `SKILL.md`.
+2. **Repository as Memory**: Prefer real code, Git, tests, and existing project docs (`SPEC.md`, `AGENT.md`/`AGENTS.md`, `docs/vibe/`) over chat memory; never force-migrate legacy layouts.
+3. **Tiered Human Gates**: Get explicit human confirmation before changing product scope, public compatibility, security/permissions, paid external services, or irreversible operations. Scale Schema gates by data risk (brief confirmation for prototypes with no existing data; full 5-step reversible migration for production data).
+4. **Circuit Breaker**: Stop patching after 3 consecutive failures on the same issue or cascading regressions; preserve the last stable state, capture a Debug Snapshot, and replan in a clean context.
+5. **Honest Fresh Evidence**: Only real results matching current inputs and environment support `DONE`/`VERIFIED`; reuse valid evidence without blind reruns. `Verification Status` and `Shipping Authorization` stay decoupled.

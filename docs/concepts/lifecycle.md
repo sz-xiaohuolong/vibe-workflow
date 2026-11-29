@@ -1,18 +1,24 @@
 # 生命周期与状态恢复
 
-完整 Release 的状态顺序为：
+完整生命周期仅用于复杂项目或正式 Release；日常开发按 [routing.md](../../skills/vibe-workflow/references/routing.md) 分流为普通 Git、Tiny 或 Bounded，不为单点修改串联全流程。
+
+## 精简阶段与状态
 
 ```text
-REQUIREMENTS_FROZEN → SPECIFIED → DESIGNED → PLANNED → BUILDING
-→ REVIEWING → VERIFYING → READY_TO_SHIP → RELEASED → REFLECTING
+1. Thinking → 2. Planning → 3. Building → 4. Review → 5. Testing → 6. Shipping → 7. Reflecting
 ```
 
-先做受影响代码与规格审查，再运行高成本系统验收；行为改动的局部测试仍在实现过程中完成。证据适用性决定是否重跑。Tiny/Bounded 只完成本次任务的必要闭环，不反复迁移全部阶段或新建整套文档。
+对应工作流状态（存量项目沿用 `REQUIREMENTS_FROZEN`/`SPECIFIED`/`DESIGNED`/`PLANNED` 时软兼容）：
 
-`Operational Status` 独立于 Workflow State：`ACTIVE` 表示可推进，`WAITING_HUMAN` 表示有未决决定，`BLOCKED` 表示缺少外部条件，`REPLAN_REQUIRED` 表示当前方案已失效。普通 Git 操作不推进 Release 状态。
+```text
+Workflow State: THINKING | PLANNING | BUILDING | REVIEWING | VERIFYING | READY_TO_SHIP | RELEASED
+Operational Status: ACTIVE | WAITING_HUMAN | BLOCKED | REPLAN_REQUIRED
+Verification Status: VERIFIED | PARTIAL | UNVERIFIED | FAILED
+Shipping Authorization: NOT_REQUESTED | PENDING | APPROVED | DENIED
+```
 
-`READY_TO_SHIP` 需要所有适用验收与必需检查通过。`RELEASED` 还需要精确目标授权以及实际发布结果；创建 PR、合并或获得授权本身均不足以证明发布成功。
+- **Review 置于系统 Testing 之前**：高成本端到端验收前先审查规格一致性与 diff 风险；行为改动的局部回归测试仍在 Building 中完成。
+- **普通 Git 不推进状态**：日常 Commit/Push/PR 走 [Lightweight Git Workflow](../../skills/vibe-workflow/references/execution.md#lightweight-git-workflow)，保持原阶段与真实 `Verification Status`。
+- **回退与封存**：需求或设计变更后只回退到最早失效的阶段，复用仍有效的证据；已发布 Release 文档封存为历史快照，不追溯覆盖。
 
-范围变化后只回退到最早失效的状态；保留仍然有效的计划和证据。后续 Tiny 修复先作为任务，真实发布时再建立下一 Release。封存后的历史不追溯覆盖。
-
-阶段契约、回退矩阵和恢复步骤以[生命周期规则](../../skills/vibe-workflow/references/lifecycle.md)为准；授权与风险边界见[决策关卡](../../skills/vibe-workflow/references/gates.md)。
+详细规则见 [SKILL.md](../../skills/vibe-workflow/SKILL.md)、[routing.md](../../skills/vibe-workflow/references/routing.md) 与 [verification-and-release.md](../../skills/vibe-workflow/references/verification-and-release.md)。

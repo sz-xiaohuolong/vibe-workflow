@@ -1,25 +1,26 @@
-# Integrating Vibe Workflow with Cursor & Windsurf
+# Integrating Vibe Workflow with Cursor, Windsurf & Cline
 
-Cursor and Windsurf support rule-based prompting via custom instructions.
+Cursor, Windsurf, and Cline support workspace rule files. Vibe Workflow ships thin rule adapters synced with `vibe-workflow`'s `SKILL.md`. Run the installer **from your target project root**:
 
 ## Cursor Integration
 
-1. Run the repo installer to generate rule definitions:
-   ```bash
-   ./install.sh cursor
-   ```
-2. Or manually copy `adapters/cursor/vibe-workflow.mdc` to `.cursor/rules/vibe-workflow.mdc` in your target repository.
+```bash
+/path/to/vibe-workflow/install.sh cursor
+# Copies adapters/cursor/vibe-workflow.mdc -> .cursor/rules/vibe-workflow.mdc
+```
 
 ## Windsurf Integration
 
-Copy `adapters/windsurf/.windsurfrules` to the root of your workspace:
 ```bash
-cp adapters/windsurf/.windsurfrules .windsurfrules
+/path/to/vibe-workflow/install.sh windsurf
+# Copies adapters/windsurf/.windsurfrules -> .windsurfrules
 ```
 
-## Cline & Roo Code
+## Cline / Roo Code Integration
 
-Copy `adapters/cline/.clinerules` to the root of your workspace:
 ```bash
-cp adapters/cline/.clinerules .clinerules
+/path/to/vibe-workflow/install.sh cline
+# Copies adapters/cline/.clinerules -> .clinerules
 ```
+
+For full on-demand references and templates inside the workspace, optionally also run `/path/to/vibe-workflow/install.sh project` (or install globally via `./install.sh agents`).

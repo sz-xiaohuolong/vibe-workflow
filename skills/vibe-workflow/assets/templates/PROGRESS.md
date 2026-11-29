@@ -1,20 +1,26 @@
-# 进度 — <项目或任务>
+# 进度 — <项目或任务名称>
 
-| 当前事实 | 阻塞或未验证 | 下一步 |
+> 填写说明：首屏摘要表最多保留 3 行，用于快速定位现状、阻塞与下一步。单任务直接用“当前任务”列表，多任务改用一张任务状态表，不同时维护两套；不粘贴整段日志，仅引用证据入口。仅正式 Release 保留 Workflow State 字段；仅实际触发 3 次失败熔断时补充 Debug Snapshot 小节。成稿后删除本提示与占位符。
+
+| 当前事实 | 阻塞或未验证项 | 下一步 |
 |---|---|---|
-| `<本次变化及对应任务/证据入口>` | `<最重要缺口或无>` | `<一个可执行动作>` |
+| <本次进展及对应任务/证据入口> | <最关键缺口；无则写无> | <一条可直接执行的动作> |
 
 ## 定位信息
 
-- 当前阶段（Current Stage）：`<实际阶段>`；需求基线：`<实际路径或任务已确认意图>`
-- 最近稳定依据：`<已核验 commit/artifact；没有则写未建立，不编造>`
-- 更新时间：`<日期>`
+- **当前阶段 / 状态**：<Stage / Workflow State（如 `BUILDING`）> · `Operational Status`: `<ACTIVE | WAITING_HUMAN | BLOCKED | REPLAN_REQUIRED>`
+- **适用 Release / 需求入口**：<Release ID（正式 Release 时）及 PRD/SPEC 路径或任务已确认意图>
+- **最近稳定点**：<已核验 commit 或稳定产物；尚未建立则写未建立>
+- **更新时间**：YYYY-MM-DD
 
-## 当前记录
+## 任务状态
 
-- 任务与状态：`<TASK/REQ>` / `<NOT_STARTED / IN_PROGRESS / IMPLEMENTED_UNVERIFIED / POC_VALIDATED / VERIFIED / BLOCKED>`
-- 实现与证据：`<变化范围、实际检查及结果、来源定位；未运行明确写未运行>`
+| 任务 / REQ | 交付状态 | 变更范围与真实证据入口 |
+|---|---|---|
+| <TASK-01 / REQ-001> | `<NOT_STARTED | IN_PROGRESS | IMPLEMENTED_UNVERIFIED | POC_VALIDATED | VERIFIED | BLOCKED>` | <实际改动、已跑检查与结果定位；未运行明确写未运行> |
 
-<!-- 摘要最多三条数据行，仅导航到必要明细。一个任务使用当前记录；多个任务改用一张任务状态表，不同时复制两套。证据需统一解释覆盖时再加明细；不粘贴日志。 -->
+## Debug Snapshot（仅熔断触发时保留）
 
-<!-- 有 Release 时补 Current Release、Workflow State、Operational Status；有 Slice 时补一条对应清单；实际熔断才增加 Debug Snapshot。已实现待验证与 POC 不能标功能完成，任务通过不能替代 Release 验证或发布授权。风险与缺口在摘要/对应状态处可见，删不适用内容与占位符。 -->
+- **症状与复现命令**：<具体报错与命令>
+- **已失败尝试与 diff 摘要**：<列出已排除的假设>
+- **当前稳定点与重规划方向**：<恢复位置及下一步根因排查方向>
