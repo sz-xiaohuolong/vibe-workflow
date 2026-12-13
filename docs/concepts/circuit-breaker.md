@@ -1,28 +1,5 @@
-# Circuit Breaker & Recovery Protocol
+# 失败后怎样继续
 
-> How Vibe Workflow prevents blind retry loops, cascading regressions, and codebase degradation. Canonical rules live in [execution.md](../../skills/vibe-workflow/references/execution.md#连续失败熔断circuit-breaker).
+同一错误反复出现，先看是否拿到了新信息。刚缩小到一个出错样本，就用它检验下一种假设。连续三次同类尝试都没有新证据，停止这种做法，换假设或增加观测；出现数据损坏风险则立即停。
 
----
-
-## 1. When Does the Circuit Breaker Trip?
-
-Halt patching immediately when ANY of the following occurs:
-
-1. **3 Consecutive Failures**: The same bug, test failure, or build error fails across 3 consecutive attempts.
-2. **Cascading Regressions**: Fixing issue A breaks previously passing behavior B or C.
-3. **Falsified Core Assumptions**: Runtime evidence disproves a foundational architectural or design assumption.
-4. **Uncontrolled Blast Radius**: A bounded change begins sprawling across unrelated modules.
-
----
-
-## 2. Recovery Protocol
-
-```text
-STOP PATCHING
-  ├── 1. Preserve user work and return to Last Known Good State (never destructive reset)
-  ├── 2. Record a Debug Snapshot (symptom, repro command, failed attempts, diff, hypotheses)
-  ├── 3. Set Operational Status = REPLAN_REQUIRED
-  └── 4. Switch to a clean context window for root-cause investigation or replanning
-```
-
-> **Lifting the Breaker**: Merely asking to "try one more parameter" does not lift the breaker. Execution resumes only when **new diagnostic evidence**, **human-supplied external clues**, or a **confirmed new plan** re-grounds the next step.
+保留最小复现和关键错误，只撤销自己的可逆改动。详见[开发与恢复](../../skills/vibe-workflow/references/development.md)。

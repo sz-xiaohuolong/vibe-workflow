@@ -1,16 +1,7 @@
-# Contributing to Vibe Workflow
+# 如何改进 Vibe Workflow
 
-Thank you for your interest in improving Vibe Workflow!
-
-## How We Work
-
-Vibe Workflow is an engineering lifecycle orchestrator. Changes to its rules, states, or prompts must adhere to **Skill TDD**:
-
-1. **Adversarial Scenarios First**: Propose new behavioral boundaries by creating an adversarial test case in `tests/scenarios.md`.
-2. **Minimal Rule Changes**: Keep `SKILL.md` and references minimal. Avoid adding verbose prose or arbitrary bureaucracy.
-3. **Validate**:
-   Run the test validation script:
-   ```bash
-   ./tests/validate_skill.sh
-   ```
-4. **Pull Requests**: Open a PR with clear evidence showing before/after behavior.
+1. 在[当前场景](tests/scenarios.md#当前场景)先写一个会暴露问题的请求。把验收依据与请求分开，验证旧行为确实不符合预期。
+2. 只改防止该问题所需的规则。简单任务应只读入口即可执行；专业技能名放在可选适配资料。同步受影响的用法和客户端入口。
+3. 在仓库根目录运行 `./tests/validate_skill.sh`。静态检查使用 `uv` 和 PyYAML；本机有额外校验器时也会运行。这些不是技能运行时依赖。安装或适配器有改动时，另跑 `bash tests/install.sh`，它只写临时目录。
+4. 用相同输入、模型和隔离的工作目录，按[评分规则](tests/rubric.md)复验受影响场景。检查真实产物和副作用，不以文本匹配代替行为。保留历史记录，不把临时实验仓库随改动提交。
+5. 提交合并请求时说明前后行为、验证依据和仍未覆盖的部分。

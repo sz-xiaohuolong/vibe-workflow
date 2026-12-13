@@ -1,33 +1,7 @@
-# Installing Vibe Workflow for OpenAI Codex
+# Codex 安装
 
-## Global Installation (CLI)
+要试当前检出的版本，在本仓库根目录执行 `./install.sh codex`，该命令把技能复制到 `~/.codex/skills/vibe-workflow`。已有共享技能目录时，可用 `./install.sh agents` 把正本放在 `~/.agents/skills/`，按现有客户端配置使用同一份技能，不必再装副本。
 
-Run the Codex internal installer script from your terminal:
+已有链接直接或间接指向本仓库时，安装脚本保留链接。目标是不同版本的副本时，先备份并移走旧目录，再安装；不要把新文件直接叠加到旧版目录。
 
-```bash
-python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo sz-xiaohuolong/vibe-workflow \
-  --path skills/vibe-workflow
-```
-
-Or run the repository installer:
-
-```bash
-./install.sh codex
-```
-
-## In-Chat Installation
-
-In an active Codex conversation, send:
-
-```text
-Please use $skill-installer from https://github.com/sz-xiaohuolong/vibe-workflow/tree/main/skills/vibe-workflow to install this skill.
-```
-
-## Verification
-
-In your next session, test invocation:
-
-```text
-$vibe-workflow Inspect current project state and verify requirement freeze.
-```
+在新会话里试用：`$vibe-workflow init 只读核实开发入口和已验证范围，不改文件。` 确认客户端实际加载了预期版本，不能只看目标目录是否存在。

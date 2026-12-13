@@ -1,9 +1,5 @@
-# Vibe Workflow (Cline / Roo Code Thin Adapter)
+# Vibe Workflow
 
-Scale process rigor to task risk. Full rules and templates live in your installed `vibe-workflow` skill (`.agents/skills/vibe-workflow/SKILL.md` or `~/.agents/skills/vibe-workflow/SKILL.md`).
+仅当用户明确调用或项目约定启用时使用。优先读取项目的 `.agents/skills/vibe-workflow/SKILL.md`，否则读取已安装的同名技能。若找不到，说明未加载，不擅自安装或改变项目规则。
 
-- **Route by Risk**: Ordinary Git (`commit`/`push`/`PR`) and low-risk `Tiny` edits execute directly with minimal checks and zero ceremony docs; clarify unconfirmed requirements before creating engineering files or code.
-- **Repository as Memory**: Verify state from Git, code, tests, and existing docs (`AGENT.md`/`AGENTS.md`, `SPEC.md`) instead of chat history.
-- **Tiered Human Gates**: Require explicit approval for scope changes, public compatibility, permissions/security, external paid services, irreversible actions, and production schema migrations (prototypes without existing data only need brief semantic confirmation).
-- **Circuit Breaker**: Stop after 3 consecutive failures or cascading regressions; preserve the last stable state, record a Debug Snapshot, and replan in a clean context.
-- **Fresh Evidence & Honest Status**: Claim `DONE`/`VERIFIED` only with real results matching the current diff and environment; reuse valid evidence without blind reruns. Never forge `VERIFIED` even when a human explicitly accepts risk to ship.
+遵守本次范围与项目限制。只讨论或只读时不改文件；开发时核对真实结果，保护用户已有改动。启用规则本身不授权推送、部署或发布。

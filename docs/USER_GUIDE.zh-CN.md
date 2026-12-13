@@ -1,120 +1,51 @@
-# Vibe Workflow 使用教程
+# 怎样使用 Vibe Workflow
 
-本文面向使用 AI Coding Agent 维护软件项目的开发者。读完后，你可以清晰判断何时走轻量路径、何时接管仓库（`init`）、如何推进复杂 Release，以及 9 份精简模板各自维护什么事实。
+[安装入口](../README.md) · [可直接使用的请求](../README.zh-CN.md) · [完整技能规则](../skills/vibe-workflow/SKILL.md)
 
-## 1. Vibe Workflow 是什么
+说明**想得到的结果、这次做到哪里、不能做什么**就可以开始。不用先选任务等级，也不用填表。下文用同一个录音工具说明，改变请求会怎样改变交付。
 
-Vibe Workflow 是一个**通用、轻量、技能无关**的软件工程工作流 Skill。它不绑定任何第三方技能生态，只负责按任务风险分流、守护人类决策关卡、维持仓库权威事实源与真实完成证据。
+## 先聊想法
 
-核心分工：**人决定产品承诺与高风险边界；Agent 在已确认边界内自主决定内部实现，并用真实结果证明完成。** 流程强度由本次任务决定，不由项目规模决定。
+> $vibe-workflow 想做面试录音转写，录音不得外传。先帮我选方案。
 
-## 2. 核心设计
+AI 先看仓库里已有的能力，再查同类产品的核心操作、反馈和开源实现。比如，可比较复用系统提供的离线识别与随应用打包本地模型：前者需要核实设备覆盖和离线保证，后者需要核实模型许可、安装体积和性能。不能满足录音不外传的方案直接排除。无法核实的事实要说明，不能编造调研结论。
 
-### 2.1 四条执行路径（先分流，再动工）
+重大选择通常给出两三种可行方案、推荐及改变推荐的条件。例如仅支持一种已验证的设备时可以优先复用系统能力；离线支持不足时再考虑随应用交付模型。已有约束不重复确认。只要求方案，不创建工程。
 
-| 路径 | 适用条件 | 最小闭环 |
-|---|---|---|
-| **普通 Git** | 仅要求 Commit / Push / PR | 核对分支、diff 与已有证据后直接执行，不触发发版或重跑测试 |
-| **Tiny** | 精确、单点、低风险、无共享状态与未决 Gate | 读相关文件与项目命令 → 修改 → 最小检查 → 报告；**不建 Release 文档、不写规则文件、不触发访谈或独立 UI 设计编排** |
-| **Bounded** | 有限业务闭环、范围与验收已知 | 简短任务记录 + 必要测试与聚焦自查 |
-| **Complex / Release** | 新项目、长期架构/公共契约、跨模块高风险或正式发布 | 按七阶段推进，按需读取对应参考文档 |
+## 开始实现
 
-### 2.2 精简七阶段生命周期（仅 Complex / Release 使用）
+> $vibe-workflow 按确认的范围完成第一版：保存后能回放，再支持按转写文字定位录音。不发布。
 
-```mermaid
-flowchart TD
-    S1["1. Thinking<br/>需求澄清与范围确认"] --> S2["2. Planning<br/>PRD / 必要设计 / 实施计划"]
-    S2 --> S3["3. Building<br/>垂直切片实现与回归验证"]
-    S3 --> S4["4. Review<br/>规格与 Diff 审查（测试前）"]
-    S4 --> S5["5. Testing<br/>真实运行路径与证据复用"]
-    S5 --> S6["6. Shipping<br/>核对验证与目标授权后发布"]
-    S6 --> S7["7. Reflecting<br/>封存历史与按需沉淀经验"]
-    S7 -.->|下一迭代| S1
+先考虑最难确认的事，例如设备是否支持持续录音。尽早从用户入口打通“录音 → 停止 → 保存 → 重新打开 → 回放”，再检查点击文字能否定位到正确片段。完成第一项后默认继续，不把阶段汇报当作审批，也不把第一项当作完整交付。
 
-    S3 -.->|连续 3 次同类失败| CB["Circuit Breaker ➔ REPLAN_REQUIRED"]
-    CB -.-> S2
-    S4 -.->|审查阻断| S3
-    S5 -.->|测试失败| S3
-    S4 -.->|产品偏差| S1
-```
+如果只让做界面原型，能否走通约定交互就是本次验收内容；标明模拟部分，不宣称真实录音可用。遇到新增费用、外传数据或改变公开接口等未决问题，只暂停受影响的操作，继续其余可独立完成的工作。
 
-正式 Release 使用精简状态（存量项目沿用 `REQUIREMENTS_FROZEN`/`SPECIFIED`/`DESIGNED`/`PLANNED` 时软兼容）：
-- `Workflow State`：`THINKING | PLANNING | BUILDING | REVIEWING | VERIFYING | READY_TO_SHIP | RELEASED`
-- `Operational Status`：`ACTIVE | WAITING_HUMAN | BLOCKED | REPLAN_REQUIRED`
-- `Verification Status`：`VERIFIED | PARTIAL | UNVERIFIED | FAILED`
-- `Shipping Authorization`：`NOT_REQUESTED | PENDING | APPROVED | DENIED`
+## 小改动和缺陷
 
-### 2.3 四项关键工程护栏
+改按钮文字，核对差异与实际显示即可，项目要求的检查仍要执行。修复导出乱码，要保留出错样本，从原入口重新导出并核对内容。即使删除数据只改一行，也应先核实对象、备份、恢复和授权。改动大小不决定操作权限。
 
-1. **分级决策关卡**：需求范围、公开兼容性、权限安全、外部付费与不可逆操作需明确确认。Schema Gate 按数据风险分级——无存量数据的本地原型简述语义与影响即可；有存量/生产数据走完整 5 步可逆迁移验证。
-2. **有效证据复用（Fresh Evidence）**：输入、依赖与环境未变时直接复用真实结果，不因换阶段、提交或切换工具机械重跑。
-3. **验证与发布分离**：`Verification Status` 永远只由真实证据决定。常规发布须达 `READY_TO_SHIP` 并获目标授权；若人类明确知情并承担风险要求带风险发布，须如实记录 `UNVERIFIED`/`PARTIAL`、具体缺口与风险承担依据，绝不伪造 `VERIFIED`。
-4. **3 次失败熔断（Circuit Breaker）**：同类失败连续 3 次、修 A 坏 B 或核心假设证伪时立即停止盲改，保留稳定现场、记录 Debug Snapshot，并在干净上下文重新排查；仅在获得新诊断证据、人类提供的新线索或确认新方案后解除。
+## 接管和继续项目
 
-## 3. 常见使用方式
+`$vibe-workflow init` 是给 AI 的请求，不是终端命令。只读接管仅汇报现状、差异与缺口。允许补充入口时，优先在项目已有位置补入已核实的命令和索引，保留人工规则。相同输入再次执行不应产生改动。
 
-### 3.1 安装与调用
+日常继续开发不用再接管。先读项目入口和当前任务，再用工作区、代码及实际结果核实进度。比如进度写着“录音完成”，但测试只打印成功字样，不能据此认定录音可用。先区分记录过期、实现回退和需求变化，再决定改哪里。
 
-```bash
-# 跨 Agent 标准安装
-npx skills add sz-xiaohuolong/vibe-workflow
+需要长期维护的最小可用版本（MVP），要能找到用法、范围与验收、关键设计理由和当前进度。可以合写，沿用已有文件。仅在没有合适位置时使用[可选模板](../skills/vibe-workflow/references/project-context.md)。一次性脚本不需要这些文件。每次开发结束检查文档，事实没变就不改。
 
-# 或使用本仓库统一脚本（支持 claude / codex / gemini / agents / project / cursor / windsurf / cline / all）
-./install.sh
-```
+## 按项目配置证据策略（可选）
 
-更多环境配置见 [安装文档目录](installation/)。安装后在对话中通过 `$vibe-workflow`（或 `/vibe-workflow`）调用；`init` 是对话协议，不需要额外 CLI。
+把项目特有的验证入口写在现有开发说明中，例如“修改录音存储后，用短音频保存，关闭应用再打开，回放并核对时长”。写清前提、命令或操作、预期结果、不能覆盖什么。无需另建配置文件。
 
-### 3.2 接管已有仓库（`init`）
+- 检查已覆盖相同版本、输入、依赖和环境，就沿用结果。变化后补受影响部分，不因准备提交再跑一遍。
+- 重要数据或权限改动要追到实际读写方，安排独立审查。只有自查时如实说明。AI 摘要服务即使返回成功，也要核对摘要内容和失败处理。
+- 无法在真机验证时，说明已经验证什么、还缺什么。可以交付已完成部分，不能把模拟结果当作真机通过。
 
-```text
-$vibe-workflow init 审计当前仓库，沿用已有文档与构建入口，合并通用工作约定并沉淀已核验技术栈摘要。
-```
+## 提交、推送和发布
 
-- **规则入口定位**：优先沿用项目既有的 `AGENT.md` 或 `AGENTS.md`，不重命名、不生成第二份；无入口时默认根目录 `AGENTS.md`。
-- **最小合并与幂等**：只补缺失语义，保留人工规则与冲突条款；相同输入重复 `init` 保持字节不变。明确要求“只读审计”时不写文件。
-- **写入边界**：仅 `init`、空仓库新项目进入 Planning 或用户明确同意时写入规则文件与技术栈受管理区域（`<!-- vibe-workflow:stack-rules:start -->`）；日常 Tiny/Bounded 任务只在上下文核对命令，不改写规则文件。
+允许提交时，默认把本次已验证成果和相关文档一并提交到本地。原有暂存和未暂存修改不动；无法安全分开时保留现场。只要求 Git 操作时，核对差异与目标，不重启开发流程。
 
-### 3.3 启动新项目与跨会话恢复
+“允许推送到 origin 的 dev 分支”不等于允许推送其他分支、部署或发布。若刚发现推送会触发未授权的生产部署，先暂停推送。即使明确接受某次发布风险，也不能把未通过的检查改写成通过。
 
-- **空仓库新项目**：首轮需求澄清不创建任何工程文件；范围与验收确认且获准进入 Planning 后，自动完成最小规则入口与技术栈摘要建立，无需另说 `init`。
-- **跨会话恢复**：先读真实 `AGENT.md`/`AGENTS.md` → 文档入口 → `PROGRESS.md` → 当前任务关联的需求/设计与代码，并用 Git 和测试核验现状；聊天口述不能覆盖仓库事实。
+## 组合其他能力
 
-### 3.4 日常 Git 与正式发布
-
-| 用户请求 | 实际流程 |
-|---|---|
-| “提交并推送这次改动” | 轻量 Git：核对分支、diff 与已有证据 → 执行 Commit/Push，不触发发版或开 PR |
-| “为这次修改开一个 PR” | 轻量 Git：核对 head/base 与 diff → 推送分支并创建 PR，不自动合并或部署 |
-| “把已验证版本发布为 vX.Y.Z” | 正式 Shipping：核对验证状态与明确目标授权 → 按项目命令更新版本、推送/打 Tag/发布并核验回执 |
-
-## 4. 文档体系与 9 份精简模板
-
-优先沿用项目既有路径（软兼容 `SPEC.md`、`AGENT.md`、`PROPOSED_DESIGN.md`、`TECH_DESIGN.md` 与 `docs/vibe/`），只在职责缺失且任务需要时选用对应模板。根目录 `DESIGN.md` 留给前端 UI/视觉设计系统（有 UI 才按需建立）；中大型需求在 `docs/vibe/features/<slug>/` 聚拢维护需求、目标方案与计划，正式发版时在 `docs/vibe/releases/<release-id>/` 汇总整版验收并原地标封存（不物理搬迁、避免断链）。
-
-| 模板 | 适用时机 | 核心职责 |
-|---|---|---|
-| [AGENT_RULES.md](../skills/vibe-workflow/assets/templates/AGENT_RULES.md) | `init` / 新项目接入 | 项目级 Agent 通用行为约定与技术栈命令入口 |
-| [PRD.md](../skills/vibe-workflow/assets/templates/PRD.md) | 新产品或正式功能 | 需求概要、目标/非目标、用户场景、功能规则与可判定 AC、待决问题 |
-| [TECH_DESIGN.md](../skills/vibe-workflow/assets/templates/TECH_DESIGN.md) | 总体架构或单需求技术方案 | 顶部标注 `CURRENT`（总体已核验架构）或 `PROPOSED`/`APPROVED`（单需求目标方案），与前端 UI `DESIGN.md` 严格区分 |
-| [IMPLEMENTATION_PLAN.md](../skills/vibe-workflow/assets/templates/IMPLEMENTATION_PLAN.md) | 中大型功能实施前 | 执行前提、改动文件、垂直任务与依赖、AC 验证映射与恢复预案 |
-| [PROGRESS.md](../skills/vibe-workflow/assets/templates/PROGRESS.md) | 跨会话进度跟踪 | 首屏最多 3 行摘要、定位信息、任务状态表与熔断快照（按需） |
-| [VERIFICATION.md](../skills/vibe-workflow/assets/templates/VERIFICATION.md) | Release 验收与发布 | AC 证据矩阵、自动化与真机结果、缺口与发布判定 |
-| [API.md](../skills/vibe-workflow/assets/templates/API.md) | 按需：对外 API/SDK | 接入入口、认证权限、输入输出（引用 OpenAPI/Schema）、错误与示例 |
-| [DECISION.md](../skills/vibe-workflow/assets/templates/DECISION.md) | 按需：重大长期取舍 | 问题上下文、实质备选与代价、人类决定与回退影响 |
-| [BUG.md](../skills/vibe-workflow/assets/templates/BUG.md) | 按需：复杂/跨模块缺陷 | 症状、复现步骤、根因证据、尝试记录与回归验证 |
-
-### 按项目配置证据策略（可选）
-
-需要自定义日志与证据上限时，可在项目 `AGENT.md` / `AGENTS.md` 中直接写明（默认策略见 [artifacts.md#证据存储与保留策略](../skills/vibe-workflow/references/artifacts.md#证据存储与保留策略)）：
-
-```markdown
-## 验证与证据
-- 默认 summary：记录命令、退出码、代码基线与证据指针；输入未变直接复用。
-- 单份本地日志上限 2 MiB（节选须注明），HAR/录屏/trace 默认关闭，项目本地软预算 200 MiB。
-- 超过 7 天仅列为清理候选；活跃、被引用或支撑正式发布的证据受保护。
-```
-
-### 与其他专业技能并存（可选）
-
-Vibe Workflow 核心流程不依赖任何外部技能。如果你本机同时安装了其他工作流、评审、测试或 UI 设计技能（如 Superpowers、gstack、grilling、impeccable 等），可查阅可选适配表 [ecosystem-adapters.md](../skills/vibe-workflow/references/ecosystem-adapters.md) 了解单一 owner 与防冲突边界。
+Vibe 独立可用。遇到具体难题时，才从[可选能力](../skills/vibe-workflow/references/integrations.md)中查找合适工具。已指定完整执行流程，就由它完成对应部分，Vibe 核对证据，避免重复测试和提交。每次开发后简短复盘；有值得防止的重复错误，优先补检查。深度整理和全局规则修改不自动执行。

@@ -1,18 +1,5 @@
-# Context Governor
+# 如何跨会话接续
 
-> Load only the minimal verified facts needed for the current task. Canonical rules live in [routing.md](../../skills/vibe-workflow/references/routing.md#最小上下文原则context-governor).
+先读项目入口和当前任务，再核对工作区、相关实现及可追溯的验证结果。进度说“已接入”，代码却只返回样例时，先查是否看错分支、功能尚未实现或记录过期。
 
----
-
-## 1. Minimal Sufficient Context
-
-**More context does not equal better output.** Mixing archived releases, rejected proposals, and massive git logs into the active window degrades reasoning and inflates token cost.
-
-- **Tiny & Lightweight Git**: Load only applicable repository rules (`AGENT.md`/`AGENTS.md`), directly affected files, and immediate status—never traverse project docs.
-- **Initial Takeover (`init`) / Complex Task**: Load applicable rules, README, dependency manifests & build/test commands, existing doc index, and current working tree state.
-- **Cross-Session Resume**: Load `AGENT.md`/`AGENTS.md` → doc index → `PROGRESS.md` → only the relevant PRD/Design/Plan sections and affected code, then verify status against Git and real test results.
-
-## 2. Default Exclusions & Refresh Triggers
-
-- **Excluded by Default**: Archived past releases, unrelated modules/tests, full git history, `node_modules`/build artifacts, and rejected proposals. Pull historical artifacts only by explicit reference when investigating regressions, migrations, or decision rationale.
-- **Refresh Context**: Update `PROGRESS.md` and start a clean context window when switching to a new vertical slice, after an approved requirement change invalidates old assumptions, after a Circuit Breaker trip, or before independent review/verification.
+普通开发不必先初始化，也不必强制换会话。需要盘点或补充入口时才使用[项目接管](../../skills/vibe-workflow/references/project-context.md)。

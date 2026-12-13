@@ -1,4 +1,4 @@
 interface:
   display_name: "Vibe Workflow"
-  short_description: "通用轻量软件工程工作流：按任务分流、守住决策关卡与真实证据"
-  default_prompt: "使用 $vibe-workflow 继续当前软件项目，并从仓库事实恢复正确状态。"
+  short_description: "按范围自主开发，用真实结果验收，让长期项目随时可以接续"
+  default_prompt: "使用 $vibe-workflow 核对项目现状，在已授权范围内持续开发并验证成果。"

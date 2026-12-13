@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# 防止外部优化选项让 Python 忽略校验断言。
+unset PYTHONOPTIMIZE
 
 test_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_dir="$(cd "$test_dir/.." && pwd)"
@@ -10,7 +12,7 @@ validator="${SKILL_CREATOR_VALIDATOR:-$default_validator}"
 if [[ -f "$validator" ]]; then
   uv run --no-project --with pyyaml python "$validator" "$skill_dir"
 else
-  echo "Skill Creator validator not found at $validator; continuing with built-in checks"
+  echo "未找到 Skill Creator 校验器 $validator，继续内置检查"
 fi
 
 uv run --no-project --with pyyaml python - "$repo_dir" "$skill_dir" <<'PY'
@@ -23,54 +25,43 @@ import yaml
 repo_dir = pathlib.Path(sys.argv[1])
 skill_dir = pathlib.Path(sys.argv[2])
 
-# 1. SKILL.md frontmatter, length, and anti-compression check
+# 1. 入口元数据、篇幅与单行长度
 skill_text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
 skill_lines = skill_text.splitlines()
-assert skill_text.startswith("---\nname: vibe-workflow\ndescription: Use when "), "SKILL.md frontmatter invalid"
-assert skill_text.count("\n---\n") >= 1, "SKILL.md missing closing frontmatter delimiter"
-assert len(skill_lines) <= 200, f"SKILL.md too long: {len(skill_lines)} lines (budget <= 200)"
+assert skill_text.startswith("---\n"), "缺少技能元数据"
+assert "---" in skill_lines[1:], "技能元数据缺少结束分隔符"
+header = yaml.safe_load("\n".join(skill_lines[1:skill_lines.index("---", 1)]))
+assert header["name"] == "vibe-workflow"
+assert 20 <= len(header["description"]) <= 160, "触发说明需简洁明确"
+assert len(skill_lines) <= 80, f"入口过长：{len(skill_lines)} 行，最多 80 行"
 long_lines = [(i + 1, len(line)) for i, line in enumerate(skill_lines) if len(line) > 260]
-assert not long_lines, f"SKILL.md has overly dense compressed lines (>260 chars): {long_lines}"
+assert not long_lines, f"入口单行超过 260 字符： {long_lines}"
 
-# 2. openai.yaml metadata check
+# 2. 客户端元数据
 metadata = yaml.safe_load((skill_dir / "agents/openai.yaml").read_text(encoding="utf-8"))
 assert set(metadata) == {"interface"}, metadata
 interface = metadata["interface"]
 assert set(interface) == {"display_name", "short_description", "default_prompt"}, interface
 assert interface["display_name"] == "Vibe Workflow"
-assert 20 <= len(interface["short_description"]) <= 64, len(interface["short_description"])
+assert 25 <= len(interface["short_description"]) <= 64, len(interface["short_description"])
 assert "$vibe-workflow" in interface["default_prompt"]
 
-# 3. Clean file inventory check
-expected_refs = {
-    "references/routing.md",
-    "references/gates.md",
-    "references/init.md",
-    "references/execution.md",
-    "references/verification-and-release.md",
-    "references/artifacts.md",
-    "references/ecosystem-adapters.md",
-}
-expected_templates = {
-    "assets/templates/AGENT_RULES.md",
-    "assets/templates/PRD.md",
-    "assets/templates/TECH_DESIGN.md",
-    "assets/templates/IMPLEMENTATION_PLAN.md",
-    "assets/templates/PROGRESS.md",
-    "assets/templates/VERIFICATION.md",
-    "assets/templates/API.md",
-    "assets/templates/DECISION.md",
-    "assets/templates/BUG.md",
-}
-actual_refs = {str(p.relative_to(skill_dir)) for p in (skill_dir / "references").glob("*.md")}
-actual_templates = {str(p.relative_to(skill_dir)) for p in (skill_dir / "assets/templates").glob("*.md")}
-assert actual_refs == expected_refs, f"references mismatch: {actual_refs ^ expected_refs}"
-assert actual_templates == expected_templates, f"templates mismatch: {actual_templates ^ expected_templates}"
-assert not (skill_dir / "README.md").exists(), "unexpected README.md inside skill dir"
-assert not (skill_dir / "scripts").exists(), "unexpected scripts dir inside skill dir"
-assert not (skill_dir / "assets/examples").exists(), "unexpected assets/examples dir inside skill dir"
+# 3. 按需资料与模板清单
+expected_refs = {f"references/{name}.md" for name in (
+    "discovery", "development", "project-context", "delivery", "integrations"
+)}
+expected_templates = {f"assets/templates/{name}.md" for name in (
+    "AGENTS", "PRD", "TECH_DESIGN", "PROGRESS"
+)}
+actual_refs = {str(p.relative_to(skill_dir)) for p in (skill_dir / "references").rglob("*.md")}
+actual_templates = {str(p.relative_to(skill_dir)) for p in (skill_dir / "assets/templates").rglob("*.md")}
+assert actual_refs == expected_refs, f"参考资料清单不符： {actual_refs ^ expected_refs}"
+assert actual_templates == expected_templates, f"模板清单不符： {actual_templates ^ expected_templates}"
+assert not (skill_dir / "README.md").exists(), "技能目录不应含 README.md"
+assert not (skill_dir / "scripts").exists(), "技能目录不应含 scripts"
+assert not (skill_dir / "assets/examples").exists(), "技能目录不应含 assets/examples"
 
-# 4. Relative link AND #anchor validation across skill, active docs, and READMEs
+# 4. 检查技能、当前说明和使用指南中的相对链接与标题锚点
 def github_slug(heading: str) -> str:
     text = heading.strip()
     text = re.sub(r"`([^`]*)`", r"\1", text)
@@ -119,6 +110,9 @@ def strip_code_blocks(text: str) -> str:
 
 check_docs = list(skill_dir.rglob("*.md")) + [
     repo_dir / "README.md",
+    repo_dir / "CONTRIBUTING.md",
+    repo_dir / "tests/scenarios.md",
+    repo_dir / "tests/rubric.md",
     repo_dir / "README.zh-CN.md",
     repo_dir / "docs/CONSTITUTION.md",
     repo_dir / "docs/USER_GUIDE.zh-CN.md",
@@ -127,7 +121,7 @@ check_docs = list(skill_dir.rglob("*.md")) + [
 
 anchor_cache: dict[pathlib.Path, set[str]] = {}
 broken_links = []
-link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)\s]+)\)")
+link_re = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
 for md in check_docs:
     content = strip_code_blocks(md.read_text(encoding="utf-8"))
     for raw_target in link_re.findall(content):
@@ -140,95 +134,78 @@ for md in check_docs:
             rel_part, _, anchor = raw_target.partition("#")
             target_file = (md.parent / rel_part).resolve()
             if not target_file.exists():
-                broken_links.append(f"{md.relative_to(repo_dir)} -> {raw_target} (missing path)")
+                broken_links.append(f"{md.relative_to(repo_dir)} -> {raw_target} (路径不存在)")
                 continue
         if anchor and target_file.is_file() and target_file.suffix == ".md":
             if target_file not in anchor_cache:
                 anchor_cache[target_file] = extract_anchors(target_file)
             if anchor not in anchor_cache[target_file]:
-                broken_links.append(f"{md.relative_to(repo_dir)} -> {raw_target} (missing anchor #{anchor})")
+                broken_links.append(f"{md.relative_to(repo_dir)} -> {raw_target} (未找到锚点 #{anchor})")
 
-assert not broken_links, f"Broken links/anchors:\n" + "\n".join(broken_links)
+assert not broken_links, f"无效链接或锚点：\n" + "\n".join(broken_links)
 
-# 5. Anti-placeholder, anti-ECC leakage, and skill-agnostic core checks
-placeholder_re = re.compile(r"\b(TODO|TBD)\b|Briefly describe|Add the task-specific")
-for md in skill_dir.rglob("*.md"):
-    assert not placeholder_re.search(md.read_text(encoding="utf-8")), f"scaffold placeholder in {md}"
+# 5. 所有资料从入口可达，模板只在需要时才读。
+def read(rel):
+    return (skill_dir / rel).read_text(encoding="utf-8")
 
-core_agnostic_files = [
-    skill_dir / "SKILL.md",
-    repo_dir / "docs/CONSTITUTION.md",
-    skill_dir / "references/routing.md",
-    skill_dir / "references/gates.md",
-    skill_dir / "references/init.md",
-    skill_dir / "references/execution.md",
-    skill_dir / "references/verification-and-release.md",
-    skill_dir / "references/artifacts.md",
-    skill_dir / "assets/templates/AGENT_RULES.md",
-    skill_dir / "assets/templates/VERIFICATION.md",
-]
-third_party_re = re.compile(
-    r"\b(superpowers|gstack|impeccable|grill-me|autoplan|awesome-design-md|ECC)\b",
-    re.IGNORECASE,
+context = read("references/project-context.md")
+for rel in expected_refs:
+    assert f"]({rel})" in skill_text, f"入口没有指向 {rel}"
+for rel in expected_templates:
+    assert f"](../{rel})" in context, f"没有说明何时使用 {rel}"
+    assert rel not in skill_text, f"模板不应直接放进主流程：{rel}"
+    text = read(rel)
+    assert text.startswith("# ") and "<!--" not in text and len(text.splitlines()) <= 40, rel
+    clauses = re.findall(r"^- (.+)$", text, re.M)
+    assert len(clauses) == len(set(clauses)), f"重复条款：{rel}"
+
+adapters = [repo_dir / "adapters" / name for name in (
+    "cline/.clinerules", "windsurf/.windsurfrules", "cursor/vibe-workflow.mdc"
+)]
+for adapter in adapters:
+    body = adapter.read_text(encoding="utf-8")
+    if adapter.suffix == ".mdc":
+        _, config, body = body.split("---\n", 2)
+        assert yaml.safe_load(config)["alwaysApply"] is False, adapter
+    assert ".agents/skills/vibe-workflow/SKILL.md" in body, adapter
+
+# 6. 核心不得偷偷引入专业技能或旧版强制流程。这些是文本检查，不代替行为验收。
+third_party = re.compile(
+    r"\b(cix|ui-ux-pro-max|codebase-design|diagnosing-bugs|domain-modeling|context7|superpowers|gstack|impeccable|grill-me|autoplan|awesome-design-md|ECC|grilling|"
+    r"agent-reach|neat-freak|tdd|implement|code-review|create-verification-skill|"
+    r"maintain-verification-skill|hallmark|ego-browser|agent-browser|mattpocock-skills)\b", re.I | re.ASCII
 )
-leaks = []
-for f in core_agnostic_files:
-    matches = third_party_re.findall(f.read_text(encoding="utf-8"))
-    if matches:
-        leaks.append(f"{f.relative_to(repo_dir)}: {sorted(set(matches))}")
-assert not leaks, f"Core skill-agnostic files leaked third-party/ECC terms:\n" + "\n".join(leaks)
+legacy = re.compile(r"\b(Tiny|Bounded|Complex|REPLAN_REQUIRED|READY_TO_SHIP|Workflow State|Operational Status)\b")
+for md in skill_dir.rglob("*.md"):
+    assert not re.search(r"\b(TODO|TBD)\b|Briefly describe|Add the task-specific", read(md)), md
+core = [md for md in skill_dir.rglob("*.md") if md.name != "integrations.md"]
+for path in core + adapters + [repo_dir / "docs/CONSTITUTION.md", skill_dir / "agents/openai.yaml"]:
+    text = path.read_text(encoding="utf-8")
+    for pattern in (third_party, legacy):
+        assert not pattern.search(text), f"核心混入工具名或旧流程：{path} {pattern.findall(text)}"
 
-# 6. Behavioral & structural contract checks
-execution = (skill_dir / "references/execution.md").read_text(encoding="utf-8")
-gates = (skill_dir / "references/gates.md").read_text(encoding="utf-8")
-verify = (skill_dir / "references/verification-and-release.md").read_text(encoding="utf-8")
-adapters = (skill_dir / "references/ecosystem-adapters.md").read_text(encoding="utf-8")
-progress_tpl = (skill_dir / "assets/templates/PROGRESS.md").read_text(encoding="utf-8")
-rules_tpl = (skill_dir / "assets/templates/AGENT_RULES.md").read_text(encoding="utf-8")
+checks = {
+    "SKILL.md": ["不强制分级", "独立验证", "连续 3 次", "没有新证据", "轻量复盘", "自动本地提交", "暂存", "推送", "部署", "发布", "复用证据"],
+    "references/discovery.md": ["许可证", "2～3", "空库", "存量数据", "恢复", "鉴权"],
+    "references/development.md": ["复现", "回归", "新证据", "独立"],
+    "references/project-context.md": ["字节不变", "DESIGN.md", "TECH_DESIGN.md", "原地", "只读"],
+    "references/delivery.md": ["退出码", "跳过", "工具选择", "知情", "实际回执", "强推"],
+    "references/integrations.md": ["用户显式", "不自动触发", "neat-freak", "局部微调"],
+    "assets/templates/PROGRESS.md": ["目标", "已验证", "阻塞", "下一步"],
+}
+for rel, terms in checks.items():
+    missing = [term for term in terms if term not in read(rel)]
+    assert not missing, f"{rel} 缺少：{missing}"
 
-# 6a. Lightweight Git decoupled from Shipping
-git_section = execution.split("## Lightweight Git Workflow\n", 1)[1].split("\n## ", 1)[0]
-actions = re.findall(r"^\| `(\w+)` \|", git_section, re.M)
-assert actions == ["COMMIT", "PUSH_BRANCH", "COMMIT_AND_PUSH", "OPEN_PR"], actions
-
-# 6b. Tiny protection & UI boundary
-assert "Tiny 保护" in skill_text
-assert "Tiny 局部" in adapters
-
-# 6c. Tiered Schema Gate & Verification/Shipping separation
-assert "无存量数据" in gates and "有存量数据" in gates
-assert "Verification Status" in gates and "Shipping Authorization" in gates
-assert "带风险发布" in gates
-assert "READY_TO_SHIP" in verify and "Verification Status" in verify
-
-# 6d. Circuit Breaker
-assert "连续 3 次" in execution and "REPLAN_REQUIRED" in execution
-
-# 6e. AGENT_RULES deduplication & single canonical copy
-assert rules_tpl.startswith("# Agent 工作约定\n")
-assert re.findall(r"^## (\d)\. ", rules_tpl, re.M) == list("123456")
-clauses = re.findall(r"^- (.+)$", rules_tpl, re.M)
-assert clauses and len(clauses) == len(set(clauses)), "Duplicate clauses in AGENT_RULES.md"
-
-# 6f. Visible guidance in templates (no HTML-comment-only structural rules)
-assert "<!--" not in progress_tpl, "PROGRESS.md should keep guidance visible, not inside HTML comments"
-assert "<!--" not in rules_tpl, "AGENT_RULES.md should keep guidance visible, not inside HTML comments"
-assert "Workflow State" in progress_tpl and "Operational Status" in progress_tpl and "Debug Snapshot" in progress_tpl
-
-# 6g. Clear separation between root DESIGN.md (UI) vs TECH_DESIGN.md (architecture) & Scheme A archival
-artifacts_doc = (skill_dir / "references/artifacts.md").read_text(encoding="utf-8")
-assert "DESIGN.md" in artifacts_doc and "TECH_DESIGN.md" in artifacts_doc
-assert "features/<feature-slug>" in artifacts_doc and "原地" in artifacts_doc
-
-print(f"Core layout: 1 SKILL.md ({len(skill_lines)}L), {len(actual_refs)} references, {len(actual_templates)} templates")
-print(f"Verified relative links + #anchors across {len(check_docs)} markdown files: 0 broken")
-print("Skill-agnostic core, anti-bloat & behavioral contracts: PASS")
+print(f"技能入口 {len(skill_lines)} 行，{len(actual_refs)} 篇参考，{len(actual_templates)} 个模板")
+print(f"{len(check_docs)} 份 Markdown 文档的相对链接与锚点检查通过")
+print("核心独立性、篇幅与规则文本检查通过")
 PY
 
 if command -v skills-ref >/dev/null 2>&1; then
   skills-ref validate "$skill_dir"
 else
-  echo "skills-ref: unavailable; built-in + Skill Creator checks used"
+  echo "未安装 skills-ref，跳过该可选检查"
 fi
 
-echo "vibe-workflow static validation: PASS"
+echo "vibe-workflow 静态校验通过"

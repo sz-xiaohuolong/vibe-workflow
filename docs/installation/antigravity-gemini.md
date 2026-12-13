@@ -1,22 +1,8 @@
-# Installing Vibe Workflow for Antigravity & Gemini CLI
+# Antigravity 与 Gemini 安装
 
-## Global Installation
+先查看当前客户端实际读取的技能目录。在本仓库根目录选择一个与配置匹配的命令：
 
-Install to `~/.gemini/config/skills/` or the shared `~/.agents/skills/` directory using the repo installer:
+- `./install.sh gemini`：复制到 `~/.gemini/config/skills/vibe-workflow`。
+- `./install.sh agents`：复制到 `~/.agents/skills/vibe-workflow`。
 
-```bash
-./install.sh gemini
-# or for the shared cross-agent directory (~/.agents/skills/vibe-workflow):
-./install.sh agents
-```
-
-## Project Workspace Installation
-
-To enable Vibe Workflow for a specific project workspace:
-
-```bash
-./install.sh project
-# Installs to ./.agents/skills/vibe-workflow
-```
-
-The agent discovers `vibe-workflow` hierarchically from the current working directory to the Git root.
+使用项目内的共享目录时，在目标项目根目录执行 `/path/to/vibe-workflow/install.sh project`，将示例路径替换成仓库的实际路径。目标与源码不同时先备份并移走旧副本。安装后在新会话确认技能可见。
